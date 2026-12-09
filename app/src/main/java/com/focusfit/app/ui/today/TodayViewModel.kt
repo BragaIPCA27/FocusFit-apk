@@ -80,6 +80,17 @@ data class TodayUiState(
     val habitsTotal: Int get() = habitItems.size
 }
 
+data class MealsState(
+    val logged: List<com.focusfit.app.data.LoggedMeal>,
+    val proteinTarget: Int,
+    val kcalTarget: Int,
+    /** Meal ideas that fit the user's diet, for one-tap logging. */
+    val ideas: List<com.focusfit.app.domain.MealIdea>,
+) {
+    val proteinG: Int get() = logged.sumOf { it.proteinG }
+    val kcal: Int get() = logged.sumOf { it.kcal }
+}
+
 /** How a new custom to-do repeats. */
 enum class Repeat { TODAY, DAILY, DAYS }
 
@@ -91,6 +102,9 @@ class TodayViewModel @Inject constructor(
     private val settings: SettingsRepository,
     private val steps: StepsRepository,
     private val suggestions: SuggestionRepository,
+    private val extras: com.focusfit.app.data.ExtrasRepository,
+    private val achievementRepo: com.focusfit.app.data.AchievementRepository,
+    private val library: com.focusfit.app.data.LibraryRepository,
 ) : ViewModel() {
 
     /** Emits the current date, re-checked every minute so the list rolls over at midnight. */
@@ -241,8 +255,80 @@ class TodayViewModel @Inject constructor(
 
     private fun save(item: TodayItem, progress: TaskProgress) {
         val date = state.value?.date ?: return
-        viewModelScope.launch { daily.saveProgress(date, item.def.id, progress) }
+        viewModelScope.launch {
+            daily.saveProgress(date, item.def.id, progress)
+            checkAchievements()
+        }
     }
+
+    // ── Sport sessions: ticking one can log how long, how hard and how it felt.
+
+    fun logSport(item: TodayItem, minutes: Int, effort: Int, feeling: Int) {
+        val date = state.value?.date ?: return
+        viewModelScope.launch {
+            extras.logSport(date, item.def.title, minutes, effort, feeling)
+            daily.saveProgress(date, item.def.id, item.progress.copy(checked = true))
+            checkAchievements()
+        }
+    }
+
+    // ── Meals: quick log with rough protein and kcal.
+
+    val meals: StateFlow<MealsState?> = today.flatMapLatest { date ->
+        combine(extras.meals(date), profileRepo.profile) { logged, profile ->
+            val t = HealthCalculator.targets(profile)
+            val training = WeekPlanner.dayPlan(profile, date).isTrainingDay
+            MealsState(
+                logged = logged,
+                proteinTarget = t.proteinG,
+                kcalTarget = if (training) t.kcalTrainingDay else t.kcalRestDay,
+                ideas = library.meals.meals.filter { com.focusfit.app.domain.MealFilter.allowed(it, profile.excludedFoods) },
+            )
+        }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    fun logMeal(mealId: String?, name: String, proteinG: Int, kcal: Int) {
+        if (name.isBlank()) return
+        val date = state.value?.date ?: return
+        viewModelScope.launch {
+            extras.logMeal(date, mealId, name, proteinG, kcal)
+            // Enough protein logged → tick the protein to-do.
+            val m = meals.value
+            val total = (m?.proteinG ?: 0) + proteinG
+            if (m != null && total >= m.proteinTarget) {
+                val p = daily.progress(date).first()["protein"] ?: TaskProgress()
+                if (!p.checked) daily.saveProgress(date, "protein", p.copy(checked = true))
+            }
+        }
+    }
+
+    fun deleteMeal(id: Long) = viewModelScope.launch { extras.deleteMeal(id) }
+
+    // ── 30-day challenge
+
+    val challenge: StateFlow<com.focusfit.app.domain.Challenge?> =
+        extras.challenges.map { list -> list.firstOrNull { it.isActive } }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    fun toggleChallenge(c: com.focusfit.app.domain.Challenge) {
+        val date = state.value?.date ?: return
+        viewModelScope.launch {
+            daily.saveProgress(date, c.taskId, TaskProgress(checked = date !in c.doneDays))
+            checkAchievements()
+        }
+    }
+
+    // ── Achievements: checked on resume and after each change; new ones get confetti.
+
+    private val _newAchievements = MutableStateFlow<List<com.focusfit.app.domain.Achievement>>(emptyList())
+    val newAchievements: StateFlow<List<com.focusfit.app.domain.Achievement>> = _newAchievements
+
+    fun checkAchievements() = viewModelScope.launch {
+        val new = achievementRepo.check()
+        if (new.isNotEmpty()) _newAchievements.value = new
+    }
+
+    fun achievementsShown() { _newAchievements.value = emptyList() }
 
     private companion object {
         const val STREAK_LOOKBACK_DAYS = 120L

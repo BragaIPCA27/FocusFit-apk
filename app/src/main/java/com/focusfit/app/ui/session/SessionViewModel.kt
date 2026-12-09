@@ -65,6 +65,7 @@ class SessionViewModel @Inject constructor(
     private val plans: PlanRepository,
     private val daily: DailyRepository,
     private val settings: SettingsRepository,
+    private val extras: com.focusfit.app.data.ExtrasRepository,
     @param:ApplicationContext private val context: Context,
 ) : ViewModel() {
 
@@ -86,7 +87,7 @@ class SessionViewModel @Inject constructor(
             }
         }
         viewModelScope.launch {
-            val routine = library.workouts.routine(routineId) ?: return@launch
+            val routine = library.workouts.routine(routineId) ?: extras.customRoutine(routineId) ?: return@launch
             val status = Progression.status(plans.workoutLogs.first().filter { it.routineId == routineId })
             _state.update {
                 SessionUiState(

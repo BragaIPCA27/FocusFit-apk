@@ -31,4 +31,11 @@
         <item quantity="many">%d repetições</item>
         <item quantity="other">%d repetições</item>
     </plurals>
+    <!-- Atalhos do ícone -->
+    <string name="shortcut_quick_core">Core Rápido</string>
+    <string name="shortcut_quick_core_long">Começar o Core Rápido (5 min)</string>
+    <string name="shortcut_water">+250 ml de água</string>
+    <string name="shortcut_water_long">Juntar um copo de água</string>
+    <string name="shortcut_weight">Registar peso</string>
+    <string name="shortcut_weight_long">Registar o peso de hoje</string>
 </resources>

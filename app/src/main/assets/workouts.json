@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "exercises": [
     { "id": "dead_bug", "youtubeId": "GbSC02oU3To", "name": "Dead bug", "category": "core", "focus": "anti-extension", "reps": 8, "perSide": true, "cues": ["Low back pressed into the floor", "Slow exhale as you extend"], "easierId": "dead_bug_bent", "harderId": "dead_bug_straight", "equipment": "none" },
     { "id": "dead_bug_bent", "youtubeId": "ZfZnirOwTcU", "name": "Dead bug (bent legs)", "category": "core", "focus": "anti-extension", "reps": 8, "perSide": true, "cues": ["Keep knees at 90°", "Move slowly"], "easierId": null, "harderId": "dead_bug", "equipment": "none" },
@@ -24,7 +24,12 @@
     { "id": "thoracic_rotation", "youtubeId": "AzCghjjWt5k", "name": "Thoracic rotations", "category": "mobility", "focus": "thoracic", "seconds": 45, "perSide": true, "cues": ["On all fours, hand behind head, open up"], "easierId": null, "harderId": null, "equipment": "mat" },
     { "id": "hip_flexor", "youtubeId": "34SlL-PPCWQ", "name": "Hip-flexor lunge stretch", "category": "mobility", "focus": "hip", "seconds": 45, "perSide": true, "cues": ["Squeeze back glute", "Tuck pelvis"], "easierId": null, "harderId": null, "equipment": "mat" },
     { "id": "deep_squat", "youtubeId": "D3zYzIlbjXM", "name": "Deep squat hold", "category": "mobility", "focus": "hip", "seconds": 60, "cues": ["Heels down", "Elbows push knees out"], "easierId": null, "harderId": null, "equipment": "none" },
-    { "id": "childs_pose", "youtubeId": "kH12QrSGedM", "name": "Child's pose", "category": "mobility", "focus": "spine", "seconds": 60, "cues": ["Slow nasal breathing"], "easierId": null, "harderId": null, "equipment": "mat" }
+    { "id": "childs_pose", "youtubeId": "kH12QrSGedM", "name": "Child's pose", "category": "mobility", "focus": "spine", "seconds": 60, "cues": ["Slow nasal breathing"], "easierId": null, "harderId": null, "equipment": "mat" },
+    { "id": "arm_circles", "name": "Arm circles", "category": "warmup", "focus": "shoulder", "seconds": 30, "cues": ["Small to big circles", "Switch direction halfway"], "easierId": null, "harderId": null, "equipment": "none" },
+    { "id": "wrist_ankle_circles", "name": "Wrist & ankle circles", "category": "warmup", "focus": "joints", "seconds": 30, "cues": ["Slow, full circles", "Both directions"], "easierId": null, "harderId": null, "equipment": "none" },
+    { "id": "leg_swings", "name": "Leg swings", "category": "warmup", "focus": "hip", "seconds": 30, "perSide": true, "cues": ["Hold a wall or the net post", "Front-back, then side to side"], "easierId": null, "harderId": null, "equipment": "none" },
+    { "id": "lateral_lunge", "name": "Lateral lunge", "category": "warmup", "focus": "hip", "reps": 6, "perSide": true, "cues": ["Sit back into the hip", "Keep the other leg straight"], "easierId": null, "harderId": null, "equipment": "none" },
+    { "id": "split_step", "name": "Split-step hops", "category": "warmup", "focus": "footwork", "seconds": 30, "cues": ["Light on your toes", "Land, then push off left or right"], "easierId": null, "harderId": null, "equipment": "none" }
   ],
   "routines": [
     {
@@ -66,6 +71,18 @@
         { "exerciseId": "dead_bug", "sets": 1, "repsOverride": 10 },
         { "exerciseId": "side_plank", "sets": 1 },
         { "exerciseId": "hollow_hold", "sets": 1 }
+      ]
+    },
+    {
+      "id": "warmup", "name": "Warm-up · 5 min", "format": "CIRCUIT", "rounds": 1, "restBetweenExercisesSec": 10,
+      "steps": [
+        { "exerciseId": "arm_circles", "sets": 1 },
+        { "exerciseId": "wrist_ankle_circles", "sets": 1 },
+        { "exerciseId": "leg_swings", "sets": 1 },
+        { "exerciseId": "worlds_greatest", "sets": 1, "secondsOverride": 30 },
+        { "exerciseId": "thoracic_rotation", "sets": 1, "secondsOverride": 30 },
+        { "exerciseId": "lateral_lunge", "sets": 1 },
+        { "exerciseId": "split_step", "sets": 1 }
       ]
     }
   ]

@@ -50,7 +50,7 @@ fun ExercisesScreen(onClose: () -> Unit, vm: ExercisesViewModel = hiltViewModel(
                 Text(tr("Exercise library", "Biblioteca de exercícios"), style = MaterialTheme.typography.titleLarge)
             }
         }
-        listOf(tr("Core", "Core") to s.core, tr("Mobility", "Mobilidade") to s.mobility).forEach { (title, list) ->
+        listOf(tr("Core", "Core") to s.core, tr("Mobility", "Mobilidade") to s.mobility, tr("Warm-up", "Aquecimento") to s.warmup).forEach { (title, list) ->
             item(key = title) {
                 Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 16.dp, top = 8.dp))
             }

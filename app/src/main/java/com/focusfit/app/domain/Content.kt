@@ -33,7 +33,7 @@ object ContentValidator {
     val MEAL_TYPES = setOf("BREAKFAST", "LUNCH", "DINNER", "PRE_TRAINING", "SNACK")
 
     /** Routines the app's week planner and screens refer to by id. */
-    val REQUIRED_ROUTINES = setOf(WeekPlanner.CORE_A, WeekPlanner.CORE_B, WeekPlanner.MOBILITY, "quick_core")
+    val REQUIRED_ROUTINES = setOf(WeekPlanner.CORE_A, WeekPlanner.CORE_B, WeekPlanner.MOBILITY, "quick_core", WeekPlanner.WARMUP)
 
     fun validate(workouts: WorkoutLibrary, meals: MealLibrary): List<String> = buildList {
         val ids = workouts.exercises.map { it.id }

@@ -59,6 +59,8 @@ object WeekPlanner {
     const val CORE_A = "core_a"
     const val CORE_B = "core_b"
     const val MOBILITY = "mobility"
+    /** 5-min warm-up before a sport (suggested 30 min before each game). */
+    const val WARMUP = "warmup"
     private const val MAX_CORE_SESSIONS = 2
 
     fun plan(profile: UserProfile): List<DayPlan> {

@@ -85,9 +85,15 @@ import java.util.Locale
 import kotlin.math.abs
 
 @Composable
-fun ProgressScreen(vm: ProgressViewModel = hiltViewModel()) {
+fun ProgressScreen(openWeightLog: Boolean = false, onWeightLogOpened: () -> Unit = {}, vm: ProgressViewModel = hiltViewModel()) {
     val s by vm.state.collectAsStateWithLifecycle()
     var logging by remember { mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(openWeightLog) {
+        if (openWeightLog) {
+            logging = true
+            onWeightLogOpened()
+        }
+    }
     val showUndo = rememberUndoSnackbar()
     val deletedMessage = stringResource(R.string.deleted_weighin)
     LifecycleResumeEffect(Unit) {
@@ -100,6 +106,7 @@ fun ProgressScreen(vm: ProgressViewModel = hiltViewModel()) {
         if (s.weights.size >= 2) item { WeightChart(s) }
         item { HabitsCard(s) }
         s.review?.let { r -> item { ReviewCard(r, s.reviewIsThisWeek) } }
+        item { ProgressExtrasSection() }
         if (s.weights.isNotEmpty()) {
             item { Text(tr("Weigh-ins", "Pesagens"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 16.dp, top = 8.dp)) }
             items(s.weights.takeLast(8).reversed(), key = { it.date }) { w ->

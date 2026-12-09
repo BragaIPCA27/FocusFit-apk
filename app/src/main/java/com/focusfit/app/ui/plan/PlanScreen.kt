@@ -1,5 +1,6 @@
 package com.focusfit.app.ui.plan
-
+import androidx.compose.material.icons.outlined.ShoppingCart
+import androidx.compose.material.icons.outlined.SportsTennis
 import androidx.compose.material.icons.outlined.SportsMartialArts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
@@ -90,7 +91,14 @@ import java.time.format.TextStyle
 import java.util.Locale
 
 @Composable
-fun PlanScreen(onStartRoutine: (String) -> Unit, onExercises: () -> Unit, vm: PlanViewModel = hiltViewModel()) {
+fun PlanScreen(
+    onStartRoutine: (String) -> Unit,
+    onExercises: () -> Unit,
+    onNewRoutine: () -> Unit = {},
+    onGym: () -> Unit = {},
+    onShopping: () -> Unit = {},
+    vm: PlanViewModel = hiltViewModel(),
+) {
     val state by vm.state.collectAsStateWithLifecycle()
     var tab by rememberSaveable { mutableIntStateOf(0) }
 
@@ -99,12 +107,12 @@ fun PlanScreen(onStartRoutine: (String) -> Unit, onExercises: () -> Unit, vm: Pl
             Tab(tab == 0, onClick = { tab = 0 }, text = { Text(tr("Training", "Treino")) })
             Tab(tab == 1, onClick = { tab = 1 }, text = { Text(tr("Nutrition", "Nutrição")) })
         }
-        if (tab == 0) TrainingTab(state, vm, onStartRoutine, onExercises) else NutritionTab(state, vm)
+        if (tab == 0) TrainingTab(state, vm, onStartRoutine, onExercises, onNewRoutine, onGym) else NutritionTab(state, vm, onShopping)
     }
 }
 
 @Composable
-private fun TrainingTab(state: PlanUiState, vm: PlanViewModel, onStartRoutine: (String) -> Unit, onExercises: () -> Unit) {
+private fun TrainingTab(state: PlanUiState, vm: PlanViewModel, onStartRoutine: (String) -> Unit, onExercises: () -> Unit, onNewRoutine: () -> Unit, onGym: () -> Unit) {
     var addingTo by remember { mutableStateOf<LocalDate?>(null) }
     var moving by remember { mutableStateOf<Pair<LocalDate, PlannedSession>?>(null) }
     val training by vm.training.collectAsStateWithLifecycle()
@@ -220,6 +228,18 @@ private fun TrainingTab(state: PlanUiState, vm: PlanViewModel, onStartRoutine: (
                 }
             }
         }
+        item(key = "my-routines") { MyRoutinesSection(onStart = onStartRoutine, onNew = onNewRoutine) }
+        item(key = "gym") {
+            InfoCard(Modifier.padding(top = 8.dp).clickable(onClick = onGym)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    RoutineArt("gym")
+                    Column(Modifier.weight(1f)) {
+                        Text(tr("Gym log", "Registo do ginásio"), style = MaterialTheme.typography.titleSmall)
+                        Text(tr("Sets, reps, weight, rest timer and your records", "Séries, repetições, peso, descanso e os teus recordes"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+        }
     }
 
     addingTo?.let { date ->
@@ -294,7 +314,7 @@ private fun describe(c: PlanChange, state: PlanUiState): String {
 }
 
 @Composable
-private fun NutritionTab(state: PlanUiState, vm: PlanViewModel) {
+private fun NutritionTab(state: PlanUiState, vm: PlanViewModel, onShopping: () -> Unit) {
     val t = state.targets
     val todayPlan = state.todayPlan
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -308,6 +328,11 @@ private fun NutritionTab(state: PlanUiState, vm: PlanViewModel) {
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+            }
+        }
+        item {
+            Button(onClick = onShopping, modifier = Modifier.fillMaxWidth().height(52.dp), colors = strongButtonColors()) {
+                IconLabel(Icons.Outlined.ShoppingCart, tr("Shopping list for the week", "Lista de compras da semana"))
             }
         }
         item { Text(tr("Meal ideas for today", "Ideias de refeições para hoje"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 4.dp)) }
@@ -418,7 +443,14 @@ private fun TrainingHero(t: WeekTraining, today: com.focusfit.app.domain.DayPlan
                     IconLabel(Icons.Outlined.VideoLibrary, tr("Exercises", "Exercícios"))
                 }
                 val routine = next?.routineId
-                Button(
+                // Sport today: the 5-min warm-up is the main action until the game.
+                if (next?.type == SessionType.SPORT) {
+                    Button(
+                        onClick = { onStartRoutine(WeekPlanner.WARMUP) },
+                        modifier = Modifier.weight(1f).height(52.dp),
+                        colors = strongButtonColors(),
+                    ) { IconLabel(Icons.Outlined.PlayArrow, tr("Warm-up", "Aquecer")) }
+                } else Button(
                     onClick = { onStartRoutine(routine ?: "quick_core") },
                     modifier = Modifier.weight(1f).height(52.dp),
                     colors = strongButtonColors(),
@@ -479,6 +511,8 @@ private fun RoutineArt(id: String) {
         WeekPlanner.CORE_A -> Icons.Outlined.SelfImprovement to rp.move
         WeekPlanner.CORE_B -> Icons.Outlined.SportsMartialArts to rp.habits
         WeekPlanner.MOBILITY -> Icons.Outlined.AccessibilityNew to rp.water
+        WeekPlanner.WARMUP -> Icons.Outlined.SportsTennis to rp.habits
+        "gym" -> Icons.Outlined.FitnessCenter to rp.move
         else -> Icons.Outlined.Bolt to MaterialTheme.colorScheme.primary
     }
     Box(
@@ -495,4 +529,5 @@ private val ROUTINES: List<Triple<String, String, String>> get() = listOf(
     Triple(WeekPlanner.CORE_B, tr("Core B · power & rotation", "Core B · potência e rotação"), tr("Combat-focused circuit · ~15 min", "Circuito focado em combate · ~15 min")),
     Triple(WeekPlanner.MOBILITY, tr("Mobility", "Mobilidade"), tr("Hips, spine, thoracic · ~10 min", "Ancas, coluna, torácica · ~10 min")),
     Triple("quick_core", tr("Quick Core", "Core Rápido"), tr("When you're short on time · 5 min", "Para quando tens pouco tempo · 5 min")),
+    Triple(WeekPlanner.WARMUP, tr("Warm-up before sport", "Aquecimento antes do desporto"), tr("Shoulders, hips, ankles, footwork · 5 min", "Ombros, ancas, tornozelos, pés · 5 min")),
 )

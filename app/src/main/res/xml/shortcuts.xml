@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Long-press the app icon: start Quick Core, add a glass of water, log your weight. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="quick_core"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_bolt"
+        android:shortcutShortLabel="@string/shortcut_quick_core"
+        android:shortcutLongLabel="@string/shortcut_quick_core_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.focusfit.app"
+            android:targetClass="com.focusfit.app.MainActivity">
+            <extra android:name="routine_id" android:value="quick_core" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="add_water"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_water"
+        android:shortcutShortLabel="@string/shortcut_water"
+        android:shortcutLongLabel="@string/shortcut_water_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.focusfit.app"
+            android:targetClass="com.focusfit.app.MainActivity">
+            <extra android:name="shortcut_action" android:value="add_water" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="log_weight"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_scale"
+        android:shortcutShortLabel="@string/shortcut_weight"
+        android:shortcutLongLabel="@string/shortcut_weight_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.focusfit.app"
+            android:targetClass="com.focusfit.app.MainActivity">
+            <extra android:name="shortcut_action" android:value="log_weight" />
+        </intent>
+    </shortcut>
+</shortcuts>

@@ -20,7 +20,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 FILES = ["workouts.json", "meals.json"]
 SUPPORTED_FORMAT = 1
-REQUIRED_ROUTINES = {"core_a", "core_b", "mobility", "quick_core"}
+REQUIRED_ROUTINES = {"core_a", "core_b", "mobility", "quick_core", "warmup"}
 MEAL_TYPES = {"BREAKFAST", "LUNCH", "DINNER", "PRE_TRAINING", "SNACK"}
 FOOD_TAGS = {"MEAT", "PORK", "FISH", "EGGS", "DAIRY", "GLUTEN", "NUTS", "SOY"}
 YOUTUBE_ID = re.compile(r"^[A-Za-z0-9_-]{11}$")

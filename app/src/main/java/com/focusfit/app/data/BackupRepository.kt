@@ -19,6 +19,16 @@ import com.focusfit.app.data.local.SuggestionLogEntity
 import com.focusfit.app.data.local.TaskLogEntity
 import com.focusfit.app.data.local.WeightEntity
 import com.focusfit.app.data.local.WorkoutLogEntity
+import com.focusfit.app.data.local.AchievementEntity
+import com.focusfit.app.data.local.ChallengeEntity
+import com.focusfit.app.data.local.CustomRoutineEntity
+import com.focusfit.app.data.local.ExtrasDao
+import com.focusfit.app.data.local.GymSetEntity
+import com.focusfit.app.data.local.MealLogEntity
+import com.focusfit.app.data.local.MeasurementEntity
+import com.focusfit.app.data.local.ShoppingCheckEntity
+import com.focusfit.app.data.local.SleepEntity
+import com.focusfit.app.data.local.SportLogEntity
 import com.focusfit.app.domain.NotificationSettings
 import com.focusfit.app.domain.ReminderCategory
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -66,6 +76,15 @@ data class Backup(
     val suggestionLogs: List<SuggestionLogEntity> = emptyList(),
     val weights: List<WeightEntity> = emptyList(),
     val planChanges: List<PlanChangeEntity> = emptyList(),
+    val sportLogs: List<SportLogEntity> = emptyList(),
+    val mealLogs: List<MealLogEntity> = emptyList(),
+    val measurements: List<MeasurementEntity> = emptyList(),
+    val achievements: List<AchievementEntity> = emptyList(),
+    val challenges: List<ChallengeEntity> = emptyList(),
+    val gymSets: List<GymSetEntity> = emptyList(),
+    val sleep: List<SleepEntity> = emptyList(),
+    val shoppingChecks: List<ShoppingCheckEntity> = emptyList(),
+    val customRoutines: List<CustomRoutineEntity> = emptyList(),
 ) {
     companion object {
         const val FORMAT = 1
@@ -84,6 +103,7 @@ class BackupRepository @Inject constructor(
     @param:ApplicationContext private val context: Context,
     private val db: AppDatabase,
     private val dao: BackupDao,
+    private val extras: ExtrasDao,
     private val settings: SettingsRepository,
 ) {
     suspend fun export(uri: Uri) = withContext(Dispatchers.IO) {
@@ -117,6 +137,15 @@ class BackupRepository @Inject constructor(
             suggestionLogs = dao.suggestionLogs(),
             weights = dao.weights(),
             planChanges = dao.planChanges(),
+            sportLogs = extras.allSportLogs(),
+            mealLogs = extras.allMeals(),
+            measurements = extras.allMeasurements(),
+            achievements = extras.achievements(),
+            challenges = extras.allChallenges(),
+            gymSets = extras.allGymSets(),
+            sleep = extras.allSleep(),
+            shoppingChecks = extras.allShoppingChecks(),
+            customRoutines = extras.allCustomRoutines(),
         )
         context.contentResolver.openOutputStream(uri, "wt")!!.bufferedWriter().use { it.write(backup.encode()) }
     }
@@ -134,6 +163,12 @@ class BackupRepository @Inject constructor(
             dao.insertWorkoutLogs(b.workoutLogs); dao.insertFreeMeals(b.freeMeals); dao.insertHiddenMeals(b.hiddenMeals)
             dao.insertBooks(b.books); dao.insertReadingSessions(b.readingSessions)
             dao.insertSuggestionLogs(b.suggestionLogs); dao.insertWeights(b.weights); dao.insertPlanChanges(b.planChanges)
+            // Progress photos stay as they are: the photo files aren't part of the backup.
+            extras.clearSportLogs(); extras.clearMeals(); extras.clearMeasurements(); extras.clearAchievements()
+            extras.clearChallenges(); extras.clearGymSets(); extras.clearSleep(); extras.clearShoppingChecks(); extras.clearCustomRoutines()
+            extras.insertSportLogs(b.sportLogs); extras.insertMeals(b.mealLogs); extras.insertMeasurements(b.measurements)
+            extras.insertAchievements(b.achievements); extras.insertChallenges(b.challenges); extras.insertGymSets(b.gymSets)
+            extras.insertSleep(b.sleep); extras.insertShoppingChecks(b.shoppingChecks); extras.insertCustomRoutines(b.customRoutines)
         }
         val s = b.settings
         settings.save(

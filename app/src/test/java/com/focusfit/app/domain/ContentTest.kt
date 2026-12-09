@@ -24,8 +24,11 @@ class ContentTest {
         assertEquals(emptyList<String>(), errors)
     }
 
-    @Test fun `every bundled exercise has a demo video`() =
-        assertTrue(workouts.exercises.filter { it.youtubeId == null }.map { it.id }.toString(), workouts.exercises.all { it.youtubeId != null })
+    // Warm-up moves are simple enough that a YouTube search (offered when there's no video) is fine.
+    @Test fun `every core and mobility exercise has a demo video`() {
+        val missing = workouts.exercises.filter { it.category != "warmup" && it.youtubeId == null }.map { it.id }
+        assertTrue(missing.toString(), missing.isEmpty())
+    }
 
     @Test fun `broken packs are rejected with clear messages`() {
         val broken = workouts.copy(

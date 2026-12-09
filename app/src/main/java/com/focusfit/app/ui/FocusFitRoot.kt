@@ -65,11 +65,16 @@ private const val SESSION_ROUTE = "session/{routineId}"
 private const val NOTIFICATIONS_ROUTE = "notifications"
 private const val TARGETS_ROUTE = "targets"
 private const val EXERCISES_ROUTE = "exercises"
+private const val NEW_ROUTINE_ROUTE = "new_routine"
+private const val GYM_ROUTE = "gym"
+private const val SHOPPING_ROUTE = "shopping"
 
 @Composable
 fun FocusFitRoot(
     pendingRoutine: String? = null,
     onRoutineOpened: () -> Unit = {},
+    pendingWeightLog: Boolean = false,
+    onWeightLogOpened: () -> Unit = {},
     vm: RootViewModel = hiltViewModel(),
 ) {
     when (vm.onboarded.collectAsStateWithLifecycle().value) {
@@ -78,16 +83,16 @@ fun FocusFitRoot(
             // Saving the profile flips `onboarded`, which swaps in the main app.
             OnboardingScreen(onFinished = {})
         }
-        true -> MainScaffold(pendingRoutine, onRoutineOpened)
+        true -> MainScaffold(pendingRoutine, onRoutineOpened, pendingWeightLog, onWeightLogOpened)
     }
 }
 
 @Composable
-private fun MainScaffold(pendingRoutine: String?, onRoutineOpened: () -> Unit) {
+private fun MainScaffold(pendingRoutine: String?, onRoutineOpened: () -> Unit, pendingWeightLog: Boolean, onWeightLogOpened: () -> Unit) {
     val nav = rememberNavController()
     val backStack by nav.currentBackStackEntryAsState()
     val current = backStack?.destination
-    val fullScreen = current?.route in setOf(EDIT_PROFILE_ROUTE, SESSION_ROUTE, NOTIFICATIONS_ROUTE, TARGETS_ROUTE, EXERCISES_ROUTE)
+    val fullScreen = current?.route in setOf(EDIT_PROFILE_ROUTE, SESSION_ROUTE, NOTIFICATIONS_ROUTE, TARGETS_ROUTE, EXERCISES_ROUTE, NEW_ROUTINE_ROUTE, GYM_ROUTE, SHOPPING_ROUTE)
     val startRoutine: (String) -> Unit = { id -> nav.navigate("session/$id") }
 
     // Opened from a core/mobility reminder → go straight to the guided session.
@@ -95,6 +100,16 @@ private fun MainScaffold(pendingRoutine: String?, onRoutineOpened: () -> Unit) {
         if (pendingRoutine != null) {
             startRoutine(pendingRoutine)
             onRoutineOpened()
+        }
+    }
+
+    // Opened from the "Log weight" shortcut → Progress, with the weigh-in dialog open.
+    LaunchedEffect(pendingWeightLog) {
+        if (pendingWeightLog) {
+            nav.navigate(Tab.PROGRESS.route) {
+                popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+                launchSingleTop = true
+            }
         }
     }
 
@@ -133,13 +148,24 @@ private fun MainScaffold(pendingRoutine: String?, onRoutineOpened: () -> Unit) {
             modifier = Modifier.padding(padding).consumeWindowInsets(padding),
         ) {
             composable(Tab.TODAY.route) { TodayScreen(onStartRoutine = startRoutine) }
-            composable(Tab.PLAN.route) { PlanScreen(onStartRoutine = startRoutine, onExercises = { nav.navigate(EXERCISES_ROUTE) }) }
+            composable(Tab.PLAN.route) {
+                PlanScreen(
+                    onStartRoutine = startRoutine,
+                    onExercises = { nav.navigate(EXERCISES_ROUTE) },
+                    onNewRoutine = { nav.navigate(NEW_ROUTINE_ROUTE) },
+                    onGym = { nav.navigate(GYM_ROUTE) },
+                    onShopping = { nav.navigate(SHOPPING_ROUTE) },
+                )
+            }
+            composable(NEW_ROUTINE_ROUTE) { com.focusfit.app.ui.plan.RoutineBuilderScreen(onClose = { nav.popBackStack() }) }
+            composable(GYM_ROUTE) { com.focusfit.app.ui.plan.GymScreen(onClose = { nav.popBackStack() }) }
+            composable(SHOPPING_ROUTE) { com.focusfit.app.ui.plan.ShoppingListScreen(onClose = { nav.popBackStack() }) }
             composable(EXERCISES_ROUTE) { ExercisesScreen(onClose = { nav.popBackStack() }) }
             composable(SESSION_ROUTE, arguments = listOf(navArgument("routineId") { type = NavType.StringType })) {
                 SessionScreen(onClose = { nav.popBackStack() })
             }
             composable(Tab.HABITS.route) { HabitsScreen() }
-            composable(Tab.PROGRESS.route) { ProgressScreen() }
+            composable(Tab.PROGRESS.route) { ProgressScreen(openWeightLog = pendingWeightLog, onWeightLogOpened = onWeightLogOpened) }
             composable(Tab.PROFILE.route) {
                 ProfileScreen(
                     onEdit = { nav.navigate(EDIT_PROFILE_ROUTE) },

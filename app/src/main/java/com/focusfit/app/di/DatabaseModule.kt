@@ -9,6 +9,7 @@ import com.focusfit.app.data.local.PlanDao
 import com.focusfit.app.data.local.ReadingDao
 import com.focusfit.app.data.local.SuggestionDao
 import com.focusfit.app.data.local.WeightDao
+import com.focusfit.app.data.local.ExtrasDao
 import com.focusfit.app.data.local.ProfileDao
 import dagger.Module
 import dagger.Provides
@@ -43,6 +44,9 @@ object DatabaseModule {
 
     @Provides
     fun provideWeightDao(db: AppDatabase): WeightDao = db.weightDao()
+
+    @Provides
+    fun provideExtrasDao(db: AppDatabase): ExtrasDao = db.extrasDao()
 
     @Provides
     fun provideBackupDao(db: AppDatabase): BackupDao = db.backupDao()

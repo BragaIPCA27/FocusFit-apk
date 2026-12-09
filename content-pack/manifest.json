@@ -1,9 +1,10 @@
 {
-  "version": 1,
+  "version": 2,
   "format": 1,
-  "notes": "Initial content: 24 exercises with demo videos, 4 routines, 26 meal ideas.",
+  "notes": "Adds a 5-min warm-up before sport (5 new exercises) and ingredients + approximate kcal for every meal idea.",
   "files": {
-    "workouts.json": "0a6783dafb7a324da444399948ba3a5473013387ea1155efad5fb64ce8b443cb",
-    "meals.json": "aaaa4e71a126556dd7a1131c04fd09f09b3bf256a59fb27a2ce24513164c6270"
-  }
+    "workouts.json": "e46bbc10393aac5c24a7c272abc6f322c452f3ab36091a83f2300cbd6d13a793",
+    "meals.json": "26233762428aa46d4ee655e43a0a264173462940c982a10fa2bd062eec6b68c2"
+  },
+  "publishedAt": "2026-12-09"
 }

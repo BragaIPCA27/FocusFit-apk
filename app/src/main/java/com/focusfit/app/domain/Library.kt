@@ -59,9 +59,13 @@ data class MealIdea(
     val name: String,
     val type: String,
     val proteinG: Int,
+    /** Rough energy of one portion (0 = unknown). */
+    val kcal: Int = 0,
     val tags: List<String> = emptyList(),
     /** Ingredient groups (FoodTag names: MEAT, PORK, FISH, EGGS, DAIRY, GLUTEN, NUTS, SOY). */
     val contains: List<String> = emptyList(),
+    /** What to buy for it, for the weekly shopping list. */
+    val ingredients: List<String> = emptyList(),
 )
 
 @Serializable

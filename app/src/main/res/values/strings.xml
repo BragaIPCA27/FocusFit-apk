@@ -30,4 +30,11 @@
         <item quantity="one">%d rep</item>
         <item quantity="other">%d reps</item>
     </plurals>
+    <!-- Launcher shortcuts -->
+    <string name="shortcut_quick_core">Quick Core</string>
+    <string name="shortcut_quick_core_long">Start Quick Core (5 min)</string>
+    <string name="shortcut_water">+250 ml water</string>
+    <string name="shortcut_water_long">Add a glass of water</string>
+    <string name="shortcut_weight">Log weight</string>
+    <string name="shortcut_weight_long">Log today\'s weight</string>
 </resources>

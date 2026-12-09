@@ -114,6 +114,7 @@ fun HabitsScreen(vm: HabitsViewModel = hiltViewModel()) {
                 Text(tr("+ Add a book", "+ Adicionar um livro"))
             }
         }
+        item { HabitsExtrasSection() }
     }
 
     logMinutes?.let { prefill ->

@@ -83,7 +83,7 @@ class LibraryRepository @Inject constructor(@param:ApplicationContext private va
 
     companion object {
         /** Version of the content shipped inside the app; online packs must be newer to be used. */
-        const val BUNDLED_VERSION = 1
+        const val BUNDLED_VERSION = 2
         private const val TAG = "LibraryRepository"
 
         fun sha256(text: String): String =

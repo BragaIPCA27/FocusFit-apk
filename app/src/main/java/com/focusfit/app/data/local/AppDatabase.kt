@@ -19,8 +19,18 @@ import androidx.room.RoomDatabase
         SuggestionLogEntity::class,
         WeightEntity::class,
         PlanChangeEntity::class,
+        SportLogEntity::class,
+        MealLogEntity::class,
+        MeasurementEntity::class,
+        PhotoEntity::class,
+        AchievementEntity::class,
+        ChallengeEntity::class,
+        GymSetEntity::class,
+        SleepEntity::class,
+        ShoppingCheckEntity::class,
+        CustomRoutineEntity::class,
     ],
-    version = 8,
+    version = 9,
     exportSchema = true,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
@@ -30,6 +40,7 @@ import androidx.room.RoomDatabase
         AutoMigration(from = 5, to = 6),
         AutoMigration(from = 6, to = 7),
         AutoMigration(from = 7, to = 8),
+        AutoMigration(from = 8, to = 9),
     ],
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -40,4 +51,5 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun suggestionDao(): SuggestionDao
     abstract fun weightDao(): WeightDao
     abstract fun backupDao(): BackupDao
+    abstract fun extrasDao(): ExtrasDao
 }

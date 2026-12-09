@@ -26,6 +26,10 @@ data class TaskDef(
     val customId: Long? = null,
     /** Set for core/mobility sessions that can be started as a guided workout. */
     val routineId: String? = null,
+    /** True for the user's own sports (padel, BJJ…): ticking one offers to log how it went. */
+    val isSport: Boolean = false,
+    /** Planned length in minutes (sessions only). */
+    val durationMin: Int = 0,
 )
 
 /** A to-do the user added. [oneOffDate] set = only that day; otherwise repeats on [days]. */
@@ -72,7 +76,7 @@ object DailyTaskGenerator {
         return buildList {
             day.sessions.filter { it.type != SessionType.REST }.forEach { s ->
                 val detail = listOfNotNull(s.time?.toString(), s.durationMin.takeIf { it > 0 }?.let { tr("$it min", "$it min") })
-                add(TaskDef(s.taskId, s.emoji, s.title, detail.joinToString(" · ").ifEmpty { null }, routineId = s.routineId))
+                add(TaskDef(s.taskId, s.emoji, s.title, detail.joinToString(" · ").ifEmpty { null }, routineId = s.routineId, isSport = s.type == SessionType.SPORT, durationMin = s.durationMin))
             }
             val steps = profile.targetOverrides.steps ?: stepGoal ?: t.stepGoal
             add(TaskDef("steps", "👟", tr("Walk ${"%,d".format(steps)} steps", "Caminhar ${"%,d".format(steps)} passos"), null, TaskKind.Steps(steps)))

@@ -16,7 +16,7 @@ import javax.inject.Inject
 
 data class ExerciseItem(val exercise: Exercise, val videoId: String?, val isPersonalVideo: Boolean)
 
-data class ExercisesUiState(val core: List<ExerciseItem> = emptyList(), val mobility: List<ExerciseItem> = emptyList())
+data class ExercisesUiState(val core: List<ExerciseItem> = emptyList(), val mobility: List<ExerciseItem> = emptyList(), val warmup: List<ExerciseItem> = emptyList())
 
 @HiltViewModel
 class ExercisesViewModel @Inject constructor(
@@ -31,7 +31,8 @@ class ExercisesViewModel @Inject constructor(
         }
         ExercisesUiState(
             core = items.filter { it.exercise.category == "core" },
-            mobility = items.filter { it.exercise.category != "core" },
+            mobility = items.filter { it.exercise.category != "core" && it.exercise.category != "warmup" },
+            warmup = items.filter { it.exercise.category == "warmup" },
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ExercisesUiState())
 

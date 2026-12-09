@@ -136,8 +136,15 @@ fun TodayScreen(onStartRoutine: (String) -> Unit, vm: TodayViewModel = hiltViewM
     val promptDismissed by vm.notificationPromptDismissed.collectAsStateWithLifecycle()
     val canNotify = rememberCanPostNotifications()
     val allowNotifications = rememberAllowNotifications()
+    val meals by vm.meals.collectAsStateWithLifecycle()
+    val challenge by vm.challenge.collectAsStateWithLifecycle()
+    val newAchievements by vm.newAchievements.collectAsStateWithLifecycle()
+    var loggingSport by remember { mutableStateOf<TodayItem?>(null) }
+    var loggingMeal by remember { mutableStateOf(false) }
+    val snackbar = com.focusfit.app.ui.common.LocalSnackbarHost.current
     LifecycleResumeEffect(Unit) {
         vm.syncSteps()
+        vm.checkAchievements()
         onPauseOrDispose { }
     }
     val s = state ?: return
@@ -149,6 +156,17 @@ fun TodayScreen(onStartRoutine: (String) -> Unit, vm: TodayViewModel = hiltViewM
     LaunchedEffect(allDone) {
         if (allDone && lastDone == false) celebrating = true
         lastDone = allDone
+    }
+    // A new achievement: confetti and its name at the bottom.
+    LaunchedEffect(newAchievements) {
+        val new = newAchievements
+        if (new.isEmpty()) return@LaunchedEffect
+        celebrating = true
+        vm.achievementsShown()
+        snackbar.showSnackbar(
+            if (new.size == 1) tr("Achievement: ${new[0].emoji} ${new[0].title}", "Conquista: ${new[0].emoji} ${new[0].title}")
+            else tr("${new.size} new achievements! See them in Progress.", "${new.size} novas conquistas! Vê-as em Progresso."),
+        )
     }
 
     Box(Modifier.fillMaxSize()) {
@@ -177,6 +195,7 @@ fun TodayScreen(onStartRoutine: (String) -> Unit, vm: TodayViewModel = hiltViewM
                 }
             }
             if (allDone) item(key = "all-done") { AllDoneBanner(Modifier.animateItem()) }
+            challenge?.let { c -> item(key = "challenge") { ChallengeTodayCard(c, s.date, onToggle = { vm.toggleChallenge(c) }) } }
 
             // To-dos grouped as Training / Habits; finished ones fold into a "Done" section.
             val pending = s.items.filter { !it.done }
@@ -188,7 +207,8 @@ fun TodayScreen(onStartRoutine: (String) -> Unit, vm: TodayViewModel = hiltViewM
             val card: @Composable (TodayItem) -> Unit = { item ->
                 val toggle = {
                     haptic.performHapticFeedback(if (item.done) HapticFeedbackType.ToggleOff else HapticFeedbackType.ToggleOn)
-                    vm.toggle(item)
+                    // Ticking a sport asks how it went (it can still be just ticked).
+                    if (item.def.isSport && !item.done) loggingSport = item else vm.toggle(item)
                 }
                 when (val kind = item.def.kind) {
                     is TaskKind.Counter -> CounterCard(item, kind, s.waterWeek, onChange = {
@@ -214,6 +234,9 @@ fun TodayScreen(onStartRoutine: (String) -> Unit, vm: TodayViewModel = hiltViewM
                     items(list, key = { it.def.id }) { item -> Box(Modifier.animateItem()) { card(item) } }
                 }
             }
+            meals?.let { m ->
+                item(key = "meals") { MealsCard(m, onLog = { loggingMeal = true }, onDelete = vm::deleteMeal) }
+            }
             if (doneItems.isNotEmpty()) {
                 item(key = "header-done") {
                     SectionHeader(
@@ -234,6 +257,23 @@ fun TodayScreen(onStartRoutine: (String) -> Unit, vm: TodayViewModel = hiltViewM
             contentColor = MaterialTheme.colorScheme.inverseOnSurface,
         ) { Icon(Icons.Outlined.Add, contentDescription = tr("Add a to-do", "Adicionar uma tarefa")) }
         if (celebrating) Confetti(onFinished = { celebrating = false })
+    }
+
+    loggingSport?.let { item ->
+        SportLogDialog(
+            item,
+            defaultMinutes = item.def.durationMin,
+            onDismiss = { loggingSport = null },
+            onJustTick = { vm.toggle(item); loggingSport = null },
+            onSave = { min, effort, feeling -> vm.logSport(item, min, effort, feeling); loggingSport = null },
+        )
+    }
+    if (loggingMeal) {
+        LogMealDialog(
+            ideas = meals?.ideas.orEmpty(),
+            onDismiss = { loggingMeal = false },
+            onLog = { id, name, protein, kcal -> vm.logMeal(id, name, protein, kcal); loggingMeal = false },
+        )
     }
 
     if (adding) {
