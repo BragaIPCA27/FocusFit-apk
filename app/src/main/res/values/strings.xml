@@ -1,4 +1,19 @@
 <resources>
     <string name="app_name">FocusFit</string>
     <string name="widget_description">Today\'s to-dos and your streak</string>
+    <string name="undo">Undo</string>
+    <string name="deleted_todo">To-do deleted</string>
+    <string name="deleted_weighin">Weigh-in deleted</string>
+    <string name="deleted_book">Book deleted</string>
+    <string name="done">Done</string>
+    <string name="appearance">Appearance</string>
+    <string name="theme_system">Same as phone</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="wallpaper_colors">Use wallpaper colours</string>
+    <string name="wallpaper_colors_detail">Match your phone\'s colours instead of FocusFit green</string>
+    <string name="notif_prompt_title">Turn on reminders?</string>
+    <string name="notif_prompt_text">FocusFit can remind you to drink water, train and go to bed on time. Nothing is sent anywhere.</string>
+    <string name="not_now">Not now</string>
+    <string name="turn_on">Turn on</string>
 </resources>

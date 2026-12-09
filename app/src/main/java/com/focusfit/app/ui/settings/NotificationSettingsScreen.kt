@@ -1,5 +1,7 @@
 package com.focusfit.app.ui.settings
 
+import com.focusfit.app.ui.common.rememberAllowNotifications
+
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -40,6 +42,7 @@ import java.time.LocalTime
 fun NotificationSettingsScreen(onClose: () -> Unit, vm: NotificationSettingsViewModel = hiltViewModel()) {
     val s by vm.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val allowNotifications = rememberAllowNotifications()
     LifecycleResumeEffect(Unit) {
         vm.onResume()
         onPauseOrDispose { }
@@ -57,11 +60,7 @@ fun NotificationSettingsScreen(onClose: () -> Unit, vm: NotificationSettingsView
             Section {
                 Text("🔕 Notifications are off for FocusFit", style = MaterialTheme.typography.titleSmall)
                 Text("Turn them on so reminders can reach you.")
-                Button(onClick = {
-                    context.startActivity(
-                        Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName),
-                    )
-                }) { Text("Open settings") }
+                Button(onClick = allowNotifications) { Text("Turn on") }
             }
         }
         if (!s.exactAlarms && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) item {

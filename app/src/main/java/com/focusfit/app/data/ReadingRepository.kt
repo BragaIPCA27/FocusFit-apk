@@ -26,7 +26,12 @@ class ReadingRepository @Inject constructor(private val dao: ReadingDao) {
         dao.insertBook(BookEntity(title = title.trim(), totalPages = totalPages, currentPage = 0, finishedOn = null, createdAt = System.currentTimeMillis()))
     }
 
-    suspend fun deleteBook(id: Long) = dao.deleteBook(id)
+    /** Deletes a book and returns it, so it can be put back with [restoreBook]. Its reading sessions stay. */
+    suspend fun deleteBook(id: Long): BookEntity? = dao.book(id)?.also { dao.deleteBook(id) }
+
+    suspend fun restoreBook(book: BookEntity) {
+        dao.insertBook(book)
+    }
 
     suspend fun finishBook(id: Long, date: LocalDate) {
         val b = dao.book(id) ?: return

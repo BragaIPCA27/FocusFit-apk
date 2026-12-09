@@ -52,7 +52,11 @@ import androidx.health.connect.client.PermissionController
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.ui.res.stringResource
+import com.focusfit.app.R
 import com.focusfit.app.data.HealthConnectStatus
+import com.focusfit.app.ui.common.rememberUndoSnackbar
+import com.focusfit.app.ui.common.shortLabel
 import com.focusfit.app.domain.Book
 import com.focusfit.app.ui.common.InfoCard
 import com.focusfit.app.ui.common.ScreenTitle
@@ -65,6 +69,8 @@ fun HabitsScreen(vm: HabitsViewModel = hiltViewModel()) {
     val s by vm.state.collectAsStateWithLifecycle()
     var logMinutes by remember { mutableStateOf<Int?>(null) } // non-null = log dialog open (prefilled)
     var addingBook by remember { mutableStateOf(false) }
+    val showUndo = rememberUndoSnackbar()
+    val deletedMessage = stringResource(R.string.deleted_book)
 
     LifecycleResumeEffect(Unit) {
         vm.refresh()
@@ -87,7 +93,7 @@ fun HabitsScreen(vm: HabitsViewModel = hiltViewModel()) {
             )
         }
         items(s.books, key = { it.id }) { b ->
-            BookCard(b, onFinish = { vm.finishBook(b.id) }, onDelete = { vm.deleteBook(b.id) })
+            BookCard(b, onFinish = { vm.finishBook(b.id) }, onDelete = { vm.deleteBook(b.id); showUndo(deletedMessage) { vm.undoDelete() } })
         }
         item {
             OutlinedButton(onClick = { addingBook = true }, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
@@ -243,7 +249,7 @@ private fun BookCard(b: Book, onFinish: () -> Unit, onDelete: () -> Unit) {
             Column(Modifier.weight(1f)) {
                 Text((if (b.isFinished) "✅ " else "📘 ") + b.title, style = MaterialTheme.typography.titleSmall)
                 Text(
-                    if (b.isFinished) "Finished ${b.finishedOn}" else "Page ${b.currentPage} of ${b.totalPages} · ${(b.progress * 100).toInt()}%",
+                    if (b.isFinished) "Finished ${b.finishedOn?.shortLabel()}" else "Page ${b.currentPage} of ${b.totalPages} · ${(b.progress * 100).toInt()}%",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

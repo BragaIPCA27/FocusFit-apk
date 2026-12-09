@@ -103,7 +103,14 @@ class ProgressViewModel @Inject constructor(
 
     fun logWeight(kg: Double, waistCm: Double?) = viewModelScope.launch { weightRepo.log(today, kg, waistCm) }
 
-    fun deleteWeight(date: LocalDate) = viewModelScope.launch { weightRepo.delete(date) }
+    private var deletedWeight: com.focusfit.app.data.local.WeightEntity? = null
+
+    fun deleteWeight(date: LocalDate) = viewModelScope.launch { deletedWeight = weightRepo.delete(date) }
+
+    fun undoDelete() = viewModelScope.launch {
+        deletedWeight?.let { weightRepo.restore(it) }
+        deletedWeight = null
+    }
 
     private fun bestStreak(ratios: Map<LocalDate, Double>): Int {
         var best = 0

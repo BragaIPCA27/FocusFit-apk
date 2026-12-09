@@ -1,5 +1,8 @@
 package com.focusfit.app.ui.session
 
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.platform.LocalView
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -51,6 +54,12 @@ fun SessionScreen(onClose: () -> Unit, vm: SessionViewModel = hiltViewModel()) {
     val s by vm.state.collectAsStateWithLifecycle()
     var video by remember { mutableStateOf<Exercise?>(null) }
     LaunchedEffect(s.phase) { if (s.phase == Phase.SAVED) onClose() }
+    // Keep the screen awake for the whole session: the phone is often on the floor, out of reach.
+    val view = LocalView.current
+    DisposableEffect(view) {
+        view.keepScreenOn = true
+        onDispose { view.keepScreenOn = false }
+    }
     val routine = s.routine ?: return
 
     Column(Modifier.fillMaxSize()) {

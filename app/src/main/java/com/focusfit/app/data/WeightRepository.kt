@@ -30,7 +30,12 @@ class WeightRepository @Inject constructor(
         if (abs(profile.weightKg - kg) >= RECALC_THRESHOLD_KG) profiles.save(profile.copy(weightKg = kg))
     }
 
-    suspend fun delete(date: LocalDate) = dao.delete(date.toString())
+    /** Deletes a weigh-in and returns it, so it can be put back with [restore]. */
+    suspend fun delete(date: LocalDate): WeightEntity? =
+        dao.get(date.toString())?.also { dao.delete(date.toString()) }
+
+    /** Puts a deleted weigh-in back as it was (no target recalculation: nothing new was logged). */
+    suspend fun restore(entry: WeightEntity) = dao.upsert(entry)
 
     companion object {
         const val RECALC_THRESHOLD_KG = 2.0

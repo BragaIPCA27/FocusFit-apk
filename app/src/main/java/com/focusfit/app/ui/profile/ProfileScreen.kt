@@ -44,6 +44,7 @@ fun ProfileScreen(
     val state by vm.state.collectAsStateWithLifecycle()
     val message by backup.message.collectAsStateWithLifecycle()
     var confirmRestore by remember { mutableStateOf(false) }
+    var editingAppearance by remember { mutableStateOf(false) }
     val p = state.profile
     val t = state.targets
 
@@ -69,6 +70,11 @@ fun ProfileScreen(
         item {
             OutlinedButton(onClick = onTargets, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
                 Text("🎯 Targets & free meals")
+            }
+        }
+        item {
+            OutlinedButton(onClick = { editingAppearance = true }, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                Text("🎨 Appearance")
             }
         }
         item {
@@ -139,6 +145,8 @@ fun ProfileScreen(
             )
         }
     }
+
+    if (editingAppearance) AppearanceDialog(onDismiss = { editingAppearance = false })
 
     if (editingUrl) {
         var url by remember { mutableStateOf(contentState.url) }

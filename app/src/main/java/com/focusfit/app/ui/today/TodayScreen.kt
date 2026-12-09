@@ -52,7 +52,12 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.ui.res.stringResource
+import com.focusfit.app.R
 import com.focusfit.app.domain.Suggestion
+import com.focusfit.app.ui.common.rememberAllowNotifications
+import com.focusfit.app.ui.common.rememberCanPostNotifications
+import com.focusfit.app.ui.common.rememberUndoSnackbar
 import com.focusfit.app.domain.SuggestionAction
 import com.focusfit.app.domain.TaskKind
 import java.time.DayOfWeek
@@ -65,6 +70,11 @@ fun TodayScreen(onStartRoutine: (String) -> Unit, vm: TodayViewModel = hiltViewM
     val state by vm.state.collectAsStateWithLifecycle()
     val suggestion by vm.suggestion.collectAsStateWithLifecycle()
     var adding by remember { mutableStateOf(false) }
+    val showUndo = rememberUndoSnackbar()
+    val deletedMessage = stringResource(R.string.deleted_todo)
+    val promptDismissed by vm.notificationPromptDismissed.collectAsStateWithLifecycle()
+    val canNotify = rememberCanPostNotifications()
+    val allowNotifications = rememberAllowNotifications()
     LifecycleResumeEffect(Unit) {
         vm.syncSteps()
         onPauseOrDispose { }
@@ -77,6 +87,9 @@ fun TodayScreen(onStartRoutine: (String) -> Unit, vm: TodayViewModel = hiltViewM
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             item { Header(s) }
+            if (!canNotify && !promptDismissed) item(key = "notifications") {
+                NotificationPrompt(onAllow = allowNotifications, onNotNow = vm::dismissNotificationPrompt)
+            }
             suggestion?.let { sug ->
                 item(key = "suggestion") {
                     SuggestionBanner(
@@ -99,7 +112,7 @@ fun TodayScreen(onStartRoutine: (String) -> Unit, vm: TodayViewModel = hiltViewM
                     TaskKind.Check -> CheckCard(
                         item,
                         onToggle = { vm.toggle(item) },
-                        onDelete = item.def.customId?.let { id -> { vm.deleteCustom(id) } },
+                        onDelete = item.def.customId?.let { id -> { vm.deleteCustom(id); showUndo(deletedMessage) { vm.undoDelete() } } },
                         onStart = item.def.routineId?.let { id -> { onStartRoutine(id) } },
                     )
                 }
@@ -142,6 +155,23 @@ private fun Header(s: TodayUiState) {
                 trackColor = MaterialTheme.colorScheme.surfaceVariant,
             )
             Text("${s.doneCount}/${s.items.size}", style = MaterialTheme.typography.labelLarge)
+        }
+    }
+}
+
+@Composable
+private fun NotificationPrompt(onAllow: () -> Unit, onNotNow: () -> Unit) {
+    Card(
+        Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer),
+    ) {
+        Column(Modifier.padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 4.dp)) {
+            Text(stringResource(R.string.notif_prompt_title), style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.notif_prompt_text), style = MaterialTheme.typography.bodyMedium)
+            Row(Modifier.align(Alignment.End)) {
+                TextButton(onClick = onNotNow) { Text(stringResource(R.string.not_now)) }
+                TextButton(onClick = onAllow) { Text(stringResource(R.string.turn_on)) }
+            }
         }
     }
 }

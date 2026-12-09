@@ -41,6 +41,11 @@ class SettingsRepository @Inject constructor(@param:ApplicationContext private v
         val CONTENT_LAST_CHECK = longPreferencesKey("content_last_check")
         val CONTENT_STATUS = stringPreferencesKey("content_status")
         val VIDEO_OVERRIDES = stringSetPreferencesKey("video_overrides")
+        val THEME = stringPreferencesKey("theme_mode")
+        val WALLPAPER_COLORS = booleanPreferencesKey("wallpaper_colors")
+        val SESSION_BEEPS = booleanPreferencesKey("session_beeps")
+        val SESSION_VOICE = booleanPreferencesKey("session_voice")
+        val NOTIF_PROMPT_DISMISSED = booleanPreferencesKey("notif_prompt_dismissed")
     }
 
     companion object {
@@ -111,6 +116,34 @@ class SettingsRepository @Inject constructor(@param:ApplicationContext private v
         p[Keys.VIDEO_OVERRIDES] = if (youtubeId == null) current else current + "$exerciseId=$youtubeId"
     }
 
+    // ---- Appearance ----
+
+    val appearance: Flow<Appearance> = context.settingsStore.data.map { p ->
+        Appearance(
+            theme = ThemeMode.entries.firstOrNull { it.name == p[Keys.THEME] } ?: ThemeMode.SYSTEM,
+            wallpaperColors = p[Keys.WALLPAPER_COLORS] ?: false,
+        )
+    }
+
+    suspend fun setTheme(mode: ThemeMode) = context.settingsStore.edit { it[Keys.THEME] = mode.name }
+
+    suspend fun setWallpaperColors(on: Boolean) = context.settingsStore.edit { it[Keys.WALLPAPER_COLORS] = on }
+
+    /** The "Turn on reminders" card on Today was closed with "Not now". */
+    val notificationPromptDismissed: Flow<Boolean> = context.settingsStore.data.map { it[Keys.NOTIF_PROMPT_DISMISSED] ?: false }
+
+    suspend fun dismissNotificationPrompt() = context.settingsStore.edit { it[Keys.NOTIF_PROMPT_DISMISSED] = true }
+
+    // ---- Guided session cues ----
+
+    val sessionCues: Flow<SessionCues> = context.settingsStore.data.map { p ->
+        SessionCues(beeps = p[Keys.SESSION_BEEPS] ?: true, voice = p[Keys.SESSION_VOICE] ?: false)
+    }
+
+    suspend fun setSessionBeeps(on: Boolean) = context.settingsStore.edit { it[Keys.SESSION_BEEPS] = on }
+
+    suspend fun setSessionVoice(on: Boolean) = context.settingsStore.edit { it[Keys.SESSION_VOICE] = on }
+
     suspend fun save(s: NotificationSettings) {
         context.settingsStore.edit { p ->
             p[Keys.ENABLED] = (s.enabled - ReminderCategory.NUDGES).map { it.name }.toSet()
@@ -126,3 +159,11 @@ class SettingsRepository @Inject constructor(@param:ApplicationContext private v
         }
     }
 }
+
+enum class ThemeMode { SYSTEM, LIGHT, DARK }
+
+/** [wallpaperColors]: use Android 12+ wallpaper colours instead of FocusFit's own green. */
+data class Appearance(val theme: ThemeMode = ThemeMode.SYSTEM, val wallpaperColors: Boolean = false)
+
+/** Sounds during guided sessions: 3-2-1 beeps before a timer ends, and a spoken "Next: …". */
+data class SessionCues(val beeps: Boolean = true, val voice: Boolean = false)

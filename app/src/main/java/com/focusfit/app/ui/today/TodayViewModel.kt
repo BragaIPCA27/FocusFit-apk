@@ -64,7 +64,7 @@ enum class Repeat { TODAY, DAILY, DAYS }
 class TodayViewModel @Inject constructor(
     private val profileRepo: ProfileRepository,
     private val daily: DailyRepository,
-    settings: SettingsRepository,
+    private val settings: SettingsRepository,
     private val steps: StepsRepository,
     private val suggestions: SuggestionRepository,
 ) : ViewModel() {
@@ -130,6 +130,12 @@ class TodayViewModel @Inject constructor(
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
+    /** True once "Not now" was tapped on the turn-on-reminders card. */
+    val notificationPromptDismissed: StateFlow<Boolean> =
+        settings.notificationPromptDismissed.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+
+    fun dismissNotificationPrompt() = viewModelScope.launch { settings.dismissNotificationPrompt() }
+
     fun dismissSuggestion(s: Suggestion) = viewModelScope.launch { suggestions.dismiss(s.rule) }
 
     fun addWater() = viewModelScope.launch {
@@ -187,7 +193,14 @@ class TodayViewModel @Inject constructor(
         }
     }
 
-    fun deleteCustom(id: Long) = viewModelScope.launch { daily.deleteCustomTask(id) }
+    private var deletedTask: com.focusfit.app.data.local.CustomTaskEntity? = null
+
+    fun deleteCustom(id: Long) = viewModelScope.launch { deletedTask = daily.deleteCustomTask(id) }
+
+    fun undoDelete() = viewModelScope.launch {
+        deletedTask?.let { daily.restoreCustomTask(it) }
+        deletedTask = null
+    }
 
     private fun save(item: TodayItem, progress: TaskProgress) {
         val date = state.value?.date ?: return

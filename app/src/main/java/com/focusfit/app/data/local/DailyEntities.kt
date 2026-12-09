@@ -66,6 +66,9 @@ interface DailyDao {
     @Insert
     suspend fun insertCustomTask(task: CustomTaskEntity): Long
 
+    @Query("SELECT * FROM custom_task WHERE id = :id")
+    suspend fun customTask(id: Long): CustomTaskEntity?
+
     @Query("DELETE FROM custom_task WHERE id = :id")
     suspend fun deleteCustomTask(id: Long)
 }

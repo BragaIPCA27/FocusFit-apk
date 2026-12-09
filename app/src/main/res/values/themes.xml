@@ -1,3 +1,12 @@
 <resources>
-    <style name="Theme.FocusFit" parent="android:Theme.Material.Light.NoActionBar" />
+    <style name="Theme.FocusFit" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/window_background</item>
+    </style>
+
+    <!-- Launch screen: the app icon on FocusFit green, until settings have loaded. -->
+    <style name="Theme.FocusFit.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/ic_launcher_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="postSplashScreenTheme">@style/Theme.FocusFit</item>
+    </style>
 </resources>

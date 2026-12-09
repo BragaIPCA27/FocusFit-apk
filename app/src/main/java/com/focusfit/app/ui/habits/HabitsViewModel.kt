@@ -113,5 +113,12 @@ class HabitsViewModel @Inject constructor(
 
     fun finishBook(id: Long) = viewModelScope.launch { reading.finishBook(id, today) }
 
-    fun deleteBook(id: Long) = viewModelScope.launch { reading.deleteBook(id) }
+    private var deletedBook: com.focusfit.app.data.local.BookEntity? = null
+
+    fun deleteBook(id: Long) = viewModelScope.launch { deletedBook = reading.deleteBook(id) }
+
+    fun undoDelete() = viewModelScope.launch {
+        deletedBook?.let { reading.restoreBook(it) }
+        deletedBook = null
+    }
 }

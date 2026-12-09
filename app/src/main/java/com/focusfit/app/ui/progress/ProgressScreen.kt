@@ -43,7 +43,11 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.ui.res.stringResource
+import com.focusfit.app.R
 import com.focusfit.app.domain.WeeklyReview
+import com.focusfit.app.ui.common.rememberUndoSnackbar
+import com.focusfit.app.ui.common.shortLabel
 import com.focusfit.app.domain.WeightEntry
 import com.focusfit.app.ui.common.InfoCard
 import com.focusfit.app.ui.common.ScreenTitle
@@ -58,6 +62,8 @@ import kotlin.math.abs
 fun ProgressScreen(vm: ProgressViewModel = hiltViewModel()) {
     val s by vm.state.collectAsStateWithLifecycle()
     var logging by remember { mutableStateOf(false) }
+    val showUndo = rememberUndoSnackbar()
+    val deletedMessage = stringResource(R.string.deleted_weighin)
     LifecycleResumeEffect(Unit) {
         vm.refreshReview()
         onPauseOrDispose { }
@@ -73,9 +79,9 @@ fun ProgressScreen(vm: ProgressViewModel = hiltViewModel()) {
             item { Text("Weigh-ins", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 16.dp, top = 8.dp)) }
             items(s.weights.takeLast(8).reversed(), key = { it.date }) { w ->
                 Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(w.date.toString(), modifier = Modifier.width(110.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(w.date.shortLabel(), modifier = Modifier.width(110.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text("${w.kg} kg" + (w.waistCm?.let { " · waist $it cm" } ?: ""), modifier = Modifier.weight(1f))
-                    IconButton(onClick = { vm.deleteWeight(w.date) }) { Icon(Icons.Outlined.Delete, contentDescription = "Delete weigh-in ${w.date}") }
+                    IconButton(onClick = { vm.deleteWeight(w.date); showUndo(deletedMessage) { vm.undoDelete() } }) { Icon(Icons.Outlined.Delete, contentDescription = "Delete weigh-in ${w.date.shortLabel()}") }
                 }
             }
         }
@@ -102,7 +108,7 @@ private fun WeightCard(s: ProgressUiState, onLog: () -> Unit) {
                 Text("${"%.1f".format(s.trendNow ?: latest.kg)} kg", style = MaterialTheme.typography.displaySmall)
                 Text("  trend · goal ${s.profile.targetWeightKg} kg", modifier = Modifier.padding(bottom = 6.dp))
             }
-            s.totalChange?.let { Text("${signed(it)} kg since ${s.weights.first().date}") }
+            s.totalChange?.let { Text("${signed(it)} kg since ${s.weights.first().date.shortLabel()}") }
             Text(
                 when {
                     s.ratePerWeek == null -> "Log for 2+ weeks to see your pace."

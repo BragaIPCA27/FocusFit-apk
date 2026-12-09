@@ -24,6 +24,9 @@ interface WeightDao {
     @Upsert
     suspend fun upsert(entry: WeightEntity)
 
+    @Query("SELECT * FROM weight WHERE date = :date")
+    suspend fun get(date: String): WeightEntity?
+
     @Query("DELETE FROM weight WHERE date = :date")
     suspend fun delete(date: String)
 }

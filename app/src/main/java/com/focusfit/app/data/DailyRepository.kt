@@ -69,5 +69,11 @@ class DailyRepository @Inject constructor(private val dao: DailyDao) {
         )
     }
 
-    suspend fun deleteCustomTask(id: Long) = dao.deleteCustomTask(id)
+    /** Deletes a custom to-do and returns it, so it can be put back with [restoreCustomTask]. */
+    suspend fun deleteCustomTask(id: Long): CustomTaskEntity? =
+        dao.customTask(id)?.also { dao.deleteCustomTask(id) }
+
+    suspend fun restoreCustomTask(task: CustomTaskEntity) {
+        dao.insertCustomTask(task)
+    }
 }

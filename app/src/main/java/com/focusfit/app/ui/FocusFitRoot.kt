@@ -7,11 +7,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import android.Manifest
-import android.os.Build
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import com.focusfit.app.ui.common.LocalSnackbarHost
 import androidx.navigation.NavType
 import com.focusfit.app.ui.settings.NotificationSettingsScreen
 import com.focusfit.app.ui.settings.TargetsScreen
@@ -92,15 +93,10 @@ private fun MainScaffold(pendingRoutine: String?, onRoutineOpened: () -> Unit) {
         }
     }
 
-    // Android 13+: ask once for permission to show reminders (the system stops asking after 2 refusals).
-    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
-    LaunchedEffect(Unit) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-        }
-    }
-
+    val snackbarHost = remember { SnackbarHostState() }
+    CompositionLocalProvider(LocalSnackbarHost provides snackbarHost) {
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHost) },
         bottomBar = {
             if (!fullScreen) NavigationBar {
                 Tab.entries.forEach { tab ->
@@ -144,5 +140,6 @@ private fun MainScaffold(pendingRoutine: String?, onRoutineOpened: () -> Unit) {
             composable(TARGETS_ROUTE) { TargetsScreen(onClose = { nav.popBackStack() }) }
             composable(EDIT_PROFILE_ROUTE) { OnboardingScreen(onFinished = { nav.popBackStack() }) }
         }
+    }
     }
 }
