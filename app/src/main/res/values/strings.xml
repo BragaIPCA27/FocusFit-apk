@@ -16,4 +16,18 @@
     <string name="notif_prompt_text">FocusFit can remind you to drink water, train and go to bed on time. Nothing is sent anywhere.</string>
     <string name="not_now">Not now</string>
     <string name="turn_on">Turn on</string>
+    <string name="cue_rest">Rest</string>
+    <string name="cue_rest_next">Rest. Next: %1$s, %2$s</string>
+    <string name="cue_session_done">Session done. Well done!</string>
+    <string name="session_beeps">Beeps</string>
+    <string name="session_voice">Voice</string>
+    <string name="cue_per_side">per side</string>
+    <plurals name="cue_seconds">
+        <item quantity="one">%d second</item>
+        <item quantity="other">%d seconds</item>
+    </plurals>
+    <plurals name="cue_reps">
+        <item quantity="one">%d rep</item>
+        <item quantity="other">%d reps</item>
+    </plurals>
 </resources>

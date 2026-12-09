@@ -1,5 +1,20 @@
 package com.focusfit.app.ui.session
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.outlined.NotificationsActive
+import androidx.compose.material.icons.outlined.RecordVoiceOver
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.res.stringResource
+import com.focusfit.app.R
+
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.platform.LocalView
 
@@ -82,7 +97,10 @@ fun SessionScreen(onClose: () -> Unit, vm: SessionViewModel = hiltViewModel()) {
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             when (s.phase) {
-                Phase.OVERVIEW -> Overview(s, vm::start, onVideo = { video = it })
+                Phase.OVERVIEW -> {
+                    Overview(s, vm::start, onVideo = { video = it })
+                    CueChips(s, vm)
+                }
                 Phase.ACTIVE -> Active(s, vm, onVideo = { vm.pause(); video = it })
                 Phase.RATE, Phase.SAVED -> Rate(vm::finish)
             }
@@ -142,11 +160,7 @@ private fun Active(s: SessionUiState, vm: SessionViewModel, onVideo: (Exercise) 
             Text(step.setLabel, style = MaterialTheme.typography.labelLarge)
             Text(step.title, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
             if (s.remaining != null) {
-                Text(
-                    "%d:%02d".format(s.remaining / 60, s.remaining % 60),
-                    fontSize = 56.sp,
-                    fontWeight = FontWeight.Bold,
-                )
+                CountdownRing(remaining = s.remaining, total = step.seconds ?: s.remaining, paused = s.paused, rest = step.isRest)
             } else {
                 Text(step.amount, fontSize = 40.sp, fontWeight = FontWeight.Bold)
             }
@@ -182,6 +196,54 @@ private fun Active(s: SessionUiState, vm: SessionViewModel, onVideo: (Exercise) 
             "Next: ${n.title} · ${n.amount}",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+/** Big timer inside a ring that empties smoothly as the seconds run out. */
+@Composable
+private fun CountdownRing(remaining: Int, total: Int, paused: Boolean, rest: Boolean) {
+    // Aim one second ahead and glide there over that second, so the ring moves continuously.
+    val target = if (paused) remaining / total.toFloat() else ((remaining - 1).coerceAtLeast(0)) / total.toFloat()
+    val fraction by animateFloatAsState(
+        targetValue = target,
+        animationSpec = if (paused) snap() else tween(durationMillis = 1_000, easing = LinearEasing),
+        label = "countdown",
+    )
+    val color = if (rest) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.primary
+    Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(vertical = 8.dp)) {
+        CircularProgressIndicator(
+            progress = { fraction },
+            modifier = Modifier.size(200.dp),
+            color = color,
+            strokeWidth = 12.dp,
+            trackColor = color.copy(alpha = 0.15f),
+            strokeCap = StrokeCap.Round,
+            gapSize = 0.dp,
+        )
+        Text(
+            "%d:%02d".format(remaining / 60, remaining % 60),
+            fontSize = 56.sp,
+            fontWeight = FontWeight.Bold,
+            color = if (remaining <= 3) color else LocalContentColor.current,
+        )
+    }
+}
+
+@Composable
+private fun CueChips(s: SessionUiState, vm: SessionViewModel) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FilterChip(
+            selected = s.cues.beeps,
+            onClick = { vm.setBeeps(!s.cues.beeps) },
+            label = { Text(stringResource(R.string.session_beeps)) },
+            leadingIcon = { Icon(Icons.Outlined.NotificationsActive, contentDescription = null, Modifier.size(18.dp)) },
+        )
+        FilterChip(
+            selected = s.cues.voice,
+            onClick = { vm.setVoice(!s.cues.voice) },
+            label = { Text(stringResource(R.string.session_voice)) },
+            leadingIcon = { Icon(Icons.Outlined.RecordVoiceOver, contentDescription = null, Modifier.size(18.dp)) },
         )
     }
 }

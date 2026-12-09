@@ -8,6 +8,7 @@ import android.os.VibratorManager
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.focusfit.app.R
 import com.focusfit.app.data.DailyRepository
 import com.focusfit.app.data.LibraryRepository
 import com.focusfit.app.data.PlanRepository
@@ -49,6 +50,7 @@ data class SessionUiState(
     val harder: Exercise? = null,
     /** Personal video choices (exercise id → YouTube id) that replace the default ones. */
     val videoOverrides: Map<String, String> = emptyMap(),
+    val cues: com.focusfit.app.data.SessionCues = com.focusfit.app.data.SessionCues(),
 ) {
     fun videoFor(e: Exercise): String? = videoOverrides[e.id] ?: e.youtubeId
     val current: SessionStep? get() = steps.getOrNull(index)
@@ -73,15 +75,26 @@ class SessionViewModel @Inject constructor(
     private val swaps = mutableMapOf<Int, String>()
     private var timer: Job? = null
     private var startedAt = 0L
+    private val sounds = SessionCues(context)
 
     init {
         viewModelScope.launch {
+            settings.sessionCues.collect { c ->
+                sounds.beeps = c.beeps
+                sounds.voice = c.voice
+                _state.update { it.copy(cues = c) }
+            }
+        }
+        viewModelScope.launch {
             val routine = library.workouts.routine(routineId) ?: return@launch
             val status = Progression.status(plans.workoutLogs.first().filter { it.routineId == routineId })
-            _state.value = SessionUiState(
-                routine, status, SessionBuilder.build(routine, library.workouts, status.level),
-                videoOverrides = settings.videoOverrides.first(),
-            )
+            _state.update {
+                SessionUiState(
+                    routine, status, SessionBuilder.build(routine, library.workouts, status.level),
+                    videoOverrides = settings.videoOverrides.first(),
+                    cues = it.cues,
+                )
+            }
         }
     }
 
@@ -91,6 +104,14 @@ class SessionViewModel @Inject constructor(
     fun start() {
         startedAt = System.currentTimeMillis()
         goTo(0)
+    }
+
+    fun setBeeps(on: Boolean) = viewModelScope.launch { settings.setSessionBeeps(on) }
+
+    fun setVoice(on: Boolean) = viewModelScope.launch { settings.setSessionVoice(on) }
+
+    override fun onCleared() {
+        sounds.release()
     }
 
     fun togglePause() = _state.update { it.copy(paused = !it.paused) }
@@ -129,6 +150,7 @@ class SessionViewModel @Inject constructor(
         val steps = _state.value.steps
         if (index >= steps.size) {
             buzz(long = true)
+            sounds.say(context.getString(R.string.cue_session_done))
             _state.update { it.copy(phase = Phase.RATE, remaining = null) }
             return
         }
@@ -144,21 +166,47 @@ class SessionViewModel @Inject constructor(
                 harder = if (step.isRest) null else library.workouts.exerciseOrNull(ex?.harderId),
             )
         }
+        // Spoken cue: what to do now (and, on a rest, what comes next).
+        val upcoming = steps.drop(index + 1).firstOrNull { !it.isRest }
+        sounds.say(
+            when {
+                step.isRest && upcoming != null -> context.getString(R.string.cue_rest_next, upcoming.spokenTitle(), spokenAmount(upcoming))
+                step.isRest -> context.getString(R.string.cue_rest)
+                else -> "${step.spokenTitle()}. ${spokenAmount(step)}"
+            },
+        )
         if (step.seconds != null) {
             timer = viewModelScope.launch {
                 while (isActive) {
                     delay(1_000)
                     if (_state.value.paused) continue
                     val left = (_state.value.remaining ?: 0) - 1
-                    if (left in 1..3) buzz(long = false)
+                    if (left in 1..3) {
+                        buzz(long = false)
+                        sounds.countdown()
+                    }
                     if (left <= 0) {
                         buzz(long = true)
+                        sounds.timerEnd()
                         goTo(index + 1)
                         break
                     }
                     _state.update { it.copy(remaining = left) }
                 }
             }
+        }
+    }
+
+    private fun SessionStep.spokenTitle() = title.replace(" · ", ", ")
+
+    /** "30 seconds", "10 reps per side": the written amount ("30 s") reads badly aloud. */
+    private fun spokenAmount(step: SessionStep): String {
+        val res = context.resources
+        return when {
+            step.seconds != null -> res.getQuantityString(R.plurals.cue_seconds, step.seconds, step.seconds)
+            step.reps != null -> res.getQuantityString(R.plurals.cue_reps, step.reps, step.reps) +
+                if (step.exercise?.perSide == true) " " + context.getString(R.string.cue_per_side) else ""
+            else -> ""
         }
     }
 
