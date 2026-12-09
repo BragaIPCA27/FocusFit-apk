@@ -26,8 +26,11 @@ fun ScreenTitle(title: String, subtitle: String? = null) {
 
 @Composable
 fun InfoCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    Card(modifier.fillMaxWidth()) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) { content() }
+    Card(
+        modifier.fillMaxWidth(),
+        colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+    ) {
+        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { content() }
     }
 }
 
@@ -71,11 +74,16 @@ fun IconBadge(
 
 /** A small rounded label with an icon, e.g. "🔥 5-day streak" in the Today header. */
 @Composable
-fun StatPill(icon: androidx.compose.ui.graphics.vector.ImageVector, text: String, modifier: Modifier = Modifier) {
+fun StatPill(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    text: String,
+    modifier: Modifier = Modifier,
+    container: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.surfaceContainerHigh,
+) {
     androidx.compose.material3.Surface(
         modifier = modifier,
         shape = androidx.compose.foundation.shape.RoundedCornerShape(50),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        color = container,
     ) {
         androidx.compose.foundation.layout.Row(
             Modifier.padding(horizontal = 10.dp, vertical = 5.dp),

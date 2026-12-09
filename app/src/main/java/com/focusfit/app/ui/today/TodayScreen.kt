@@ -1,6 +1,9 @@
 @file:OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 
 package com.focusfit.app.ui.today
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.material3.Button
 import com.focusfit.app.domain.tr
 import androidx.compose.animation.Crossfade
@@ -176,35 +179,47 @@ fun TodayScreen(onStartRoutine: (String) -> Unit, vm: TodayViewModel = hiltViewM
 @Composable
 private fun Header(s: TodayUiState) {
     val progress by animateFloatAsState(s.progress, animationSpec = tween(600), label = "day progress")
-    Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Text(s.dateLabel, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(tr("Today", "Hoje"), style = MaterialTheme.typography.headlineLarge)
-            Text(s.dayLabel, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            FlowRow(
-                Modifier.padding(top = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                StatPill(
-                    Icons.Outlined.LocalFireDepartment,
-                    if (s.streak > 0) tr("${s.streak}-day streak", "${s.streak} dias seguidos") else tr("Finish 80% to start a streak", "Cumpre 80% para começar uma sequência"),
-                )
-                StatPill(Icons.Outlined.CalendarMonth, tr("Week ${(s.weekScore * 100).roundToInt()}%", "Semana ${(s.weekScore * 100).roundToInt()}%"))
+    val scheme = MaterialTheme.colorScheme
+    // A soft green "hero" card: the day at a glance, set apart from the list below.
+    Box(
+        Modifier.fillMaxWidth().padding(bottom = 8.dp)
+            .clip(MaterialTheme.shapes.extraLarge)
+            .background(Brush.linearGradient(listOf(scheme.primaryContainer, scheme.secondaryContainer)))
+            .padding(horizontal = 20.dp, vertical = 18.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(s.dateLabel, style = MaterialTheme.typography.labelLarge, color = scheme.onPrimaryContainer.copy(alpha = 0.75f))
+                Text(tr("Today", "Hoje"), style = MaterialTheme.typography.headlineLarge, color = scheme.onPrimaryContainer)
+                Text(s.dayLabel, style = MaterialTheme.typography.bodyMedium, color = scheme.onPrimaryContainer.copy(alpha = 0.75f))
+                FlowRow(
+                    Modifier.padding(top = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    val pill = scheme.surface.copy(alpha = 0.6f)
+                    StatPill(
+                        Icons.Outlined.LocalFireDepartment,
+                        if (s.streak > 0) tr("${s.streak}-day streak", "${s.streak} dias seguidos") else tr("Finish 80% to start a streak", "Cumpre 80% para começar uma sequência"),
+                        container = pill,
+                    )
+                    StatPill(Icons.Outlined.CalendarMonth, tr("Week ${(s.weekScore * 100).roundToInt()}%", "Semana ${(s.weekScore * 100).roundToInt()}%"), container = pill)
+                }
             }
-        }
-        Box(contentAlignment = Alignment.Center) {
-            CircularProgressIndicator(
-                progress = { progress },
-                modifier = Modifier.size(72.dp),
-                strokeWidth = 7.dp,
-                strokeCap = StrokeCap.Round,
-                trackColor = MaterialTheme.colorScheme.surfaceVariant,
-                gapSize = 0.dp,
-            )
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("${s.doneCount}/${s.items.size}", style = MaterialTheme.typography.titleMedium)
-                Text(tr("done", "feitas"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(start = 12.dp)) {
+                CircularProgressIndicator(
+                    progress = { progress },
+                    modifier = Modifier.size(84.dp),
+                    strokeWidth = 8.dp,
+                    strokeCap = StrokeCap.Round,
+                    color = scheme.primary,
+                    trackColor = scheme.surface.copy(alpha = 0.6f),
+                    gapSize = 0.dp,
+                )
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("${s.doneCount}/${s.items.size}", style = MaterialTheme.typography.titleLarge, color = scheme.onPrimaryContainer)
+                    Text(tr("done", "feitas"), style = MaterialTheme.typography.labelSmall, color = scheme.onPrimaryContainer.copy(alpha = 0.75f))
+                }
             }
         }
     }
@@ -343,16 +358,31 @@ private fun CounterCard(item: TodayItem, kind: TaskKind.Counter, onChange: (Int)
 private fun SuggestionBanner(s: Suggestion, onAction: () -> Unit, onDismiss: () -> Unit) {
     Card(
         Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+        // Blue-teal accent, so a suggestion stands apart from the green day card and the to-dos.
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+            contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+        ),
     ) {
-        Row(Modifier.padding(start = 14.dp, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.Top) {
-            Text(s.emoji, style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(end = 10.dp, top = 2.dp))
+        Row(
+            Modifier.padding(start = 14.dp, top = 14.dp, bottom = 14.dp),
+            verticalAlignment = Alignment.Top,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            IconBadge(icon = null, emoji = s.emoji, container = MaterialTheme.colorScheme.surface.copy(alpha = 0.6f))
             Column(Modifier.weight(1f)) {
                 Text(s.title, style = MaterialTheme.typography.titleSmall)
                 Text(s.text, style = MaterialTheme.typography.bodyMedium)
                 s.actionLabel?.let { label ->
                     // A filled button: a tonal one disappears on the card's own tonal colour.
-                    Button(onClick = onAction, modifier = Modifier.padding(top = 6.dp)) { Text(label) }
+                    Button(
+                        onClick = onAction,
+                        modifier = Modifier.padding(top = 10.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.tertiary,
+                            contentColor = MaterialTheme.colorScheme.onTertiary,
+                        ),
+                    ) { Text(label) }
                 }
             }
             IconButton(onClick = onDismiss) { Icon(Icons.Outlined.Close, contentDescription = tr("Dismiss suggestion", "Dispensar sugestão")) }
@@ -398,7 +428,7 @@ private fun StepsCard(item: TodayItem, kind: TaskKind.Steps, live: Boolean, onTo
 @Composable
 private fun doneColors(done: Boolean): CardColors {
     val color by animateColorAsState(
-        if (done) MaterialTheme.colorScheme.primaryContainer else CardDefaults.cardColors().containerColor,
+        if (done) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer,
         label = "card",
     )
     return CardDefaults.cardColors(containerColor = color)
