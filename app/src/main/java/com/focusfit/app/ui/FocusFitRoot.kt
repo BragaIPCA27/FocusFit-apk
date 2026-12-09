@@ -49,12 +49,15 @@ import com.focusfit.app.ui.profile.ProfileScreen
 import com.focusfit.app.ui.progress.ProgressScreen
 import com.focusfit.app.ui.today.TodayScreen
 
-private enum class Tab(val route: String, val label: String, val icon: ImageVector) {
-    TODAY("today", tr("Today", "Hoje"), Icons.Outlined.CheckCircle),
-    PLAN("plan", tr("Plan", "Plano"), Icons.Outlined.FitnessCenter),
-    HABITS("habits", tr("Habits", "Hábitos"), Icons.Outlined.AutoStories),
-    PROGRESS("progress", tr("Progress", "Progresso"), Icons.Outlined.Insights),
-    PROFILE("profile", tr("Profile", "Perfil"), Icons.Outlined.Person),
+private enum class Tab(val route: String, private val labelEn: String, private val labelPt: String, val icon: ImageVector) {
+    TODAY("today", "Today", "Hoje", Icons.Outlined.CheckCircle),
+    PLAN("plan", "Plan", "Plano", Icons.Outlined.FitnessCenter),
+    HABITS("habits", "Habits", "Hábitos", Icons.Outlined.AutoStories),
+    PROGRESS("progress", "Progress", "Progresso", Icons.Outlined.Insights),
+    PROFILE("profile", "Profile", "Perfil", Icons.Outlined.Person);
+
+    // Translated on every read, so a language change shows up without restarting the app.
+    val label: String get() = tr(labelEn, labelPt)
 }
 
 private const val EDIT_PROFILE_ROUTE = "edit_profile"

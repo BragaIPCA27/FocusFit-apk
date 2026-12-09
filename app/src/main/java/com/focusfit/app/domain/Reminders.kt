@@ -6,14 +6,18 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 
-enum class ReminderCategory(val label: String, val description: String) {
-    MORNING(tr("Morning plan", "Plano da manhã"), tr("Your day at a glance when you wake up", "O teu dia num relance quando acordas")),
-    TRAINING(tr("Training", "Treino"), tr("2 h before (snack) and 30 min before your sport; core/mobility in the evening", "2 h antes (lanche) e 30 min antes do teu desporto; core/mobilidade à noite")),
-    WATER(tr("Water", "Água"), tr("Every 2.5 h during the day, with a +250 ml button", "A cada 2,5 h durante o dia, com um botão +250 ml")),
-    READING(tr("Reading", "Leitura"), tr("Evening nudge if you haven't read yet", "Lembrete à noite se ainda não leste")),
-    BEDTIME(tr("Bedtime", "Hora de dormir"), tr("Wind-down 45 min before bed", "Abrandar 45 min antes de ir para a cama")),
-    WEEKLY(tr("Weekly check-ins", "Balanços semanais"), tr("Monday weigh-in and Sunday evening review", "Pesagem à segunda e revisão no domingo à noite")),
-    NUDGES(tr("Smart suggestions", "Sugestões inteligentes"), tr("Up to 2 a day, only when useful (e.g. a walk when you're behind on steps)", "Até 2 por dia, só quando são úteis (ex.: uma caminhada quando estás atrasado nos passos)")),
+enum class ReminderCategory(private val labelEn: String, private val labelPt: String, private val descEn: String, private val descPt: String) {
+    MORNING("Morning plan", "Plano da manhã", "Your day at a glance when you wake up", "O teu dia num relance quando acordas"),
+    TRAINING("Training", "Treino", "2 h before (snack) and 30 min before your sport; core/mobility in the evening", "2 h antes (lanche) e 30 min antes do teu desporto; core/mobilidade à noite"),
+    WATER("Water", "Água", "Every 2.5 h during the day, with a +250 ml button", "A cada 2,5 h durante o dia, com um botão +250 ml"),
+    READING("Reading", "Leitura", "Evening nudge if you haven't read yet", "Lembrete à noite se ainda não leste"),
+    BEDTIME("Bedtime", "Hora de dormir", "Wind-down 45 min before bed", "Abrandar 45 min antes de ir para a cama"),
+    WEEKLY("Weekly check-ins", "Balanços semanais", "Monday weigh-in and Sunday evening review", "Pesagem à segunda e revisão no domingo à noite"),
+    NUDGES("Smart suggestions", "Sugestões inteligentes", "Up to 2 a day, only when useful (e.g. a walk when you're behind on steps)", "Até 2 por dia, só quando são úteis (ex.: uma caminhada quando estás atrasado nos passos)");
+
+    // Translated on every read, so a language change shows up without restarting the app.
+    val label: String get() = tr(labelEn, labelPt)
+    val description: String get() = tr(descEn, descPt)
 }
 
 data class NotificationSettings(

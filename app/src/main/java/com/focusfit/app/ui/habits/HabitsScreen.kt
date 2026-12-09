@@ -1,7 +1,15 @@
 @file:OptIn(ExperimentalLayoutApi::class)
 
 package com.focusfit.app.ui.habits
-
+import com.focusfit.app.ui.common.HeroCard
+import com.focusfit.app.ui.common.StatPill
+import com.focusfit.app.ui.common.ActivityRings
+import com.focusfit.app.ui.common.Ring
+import com.focusfit.app.ui.common.RingLegend
+import com.focusfit.app.ui.common.ringPalette
+import com.focusfit.app.ui.common.strongButtonColors
+import androidx.compose.material.icons.outlined.Flag
+import androidx.compose.material.icons.outlined.LocalFireDepartment
 import com.focusfit.app.domain.tr
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.automirrored.outlined.DirectionsWalk
@@ -84,7 +92,7 @@ fun HabitsScreen(vm: HabitsViewModel = hiltViewModel()) {
     }
 
     LazyColumn(contentPadding = PaddingValues(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        item { ScreenTitle(tr("Habits", "Hábitos")) }
+        item { HabitsHero(s) }
         item { StepsSection(s, vm) }
         item {
             SectionTitle(Icons.AutoMirrored.Outlined.MenuBook, tr("Reading", "Leitura"), Modifier.padding(start = 16.dp, top = 8.dp), style = MaterialTheme.typography.titleLarge)
@@ -122,6 +130,36 @@ fun HabitsScreen(vm: HabitsViewModel = hiltViewModel()) {
 }
 
 @Composable
+private fun HabitsHero(s: HabitsUiState) {
+    val rp = ringPalette()
+    val steps = if (s.steps.connected) s.steps.today else null
+    HeroCard(tr("Habits", "Hábitos"), tr("Today", "Hoje"), Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp)) {
+        Row(
+            Modifier.padding(top = 16.dp, bottom = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(22.dp),
+        ) {
+            ActivityRings(
+                listOf(
+                    Ring((steps ?: 0) / s.stepGoal.toFloat(), rp.move),
+                    Ring(s.stats.todayMinutes / s.readingTargetMin.coerceAtLeast(1).toFloat(), rp.habits),
+                ),
+                size = 112.dp,
+                stroke = 14.dp,
+            )
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                RingLegend(tr("Steps", "Passos"), steps?.let { "%,d".format(it) } ?: "—", rp.move)
+                RingLegend(tr("Reading", "Leitura"), "${s.stats.todayMinutes}/${s.readingTargetMin} min", rp.habits)
+            }
+        }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            StatPill(Icons.Outlined.Flag, tr("Goal %,d steps", "Objetivo %,d passos").format(s.stepGoal))
+            StatPill(Icons.Outlined.LocalFireDepartment, tr("${s.stats.streak}-day reading streak", if (s.stats.streak == 1) "1 dia a ler" else "${s.stats.streak} dias a ler"))
+        }
+    }
+}
+
+@Composable
 private fun StepsSection(s: HabitsUiState, vm: HabitsViewModel) {
     val context = LocalContext.current
     val permissionLauncher = rememberLauncherForActivityResult(PermissionController.createRequestPermissionResultContract()) {
@@ -146,7 +184,7 @@ private fun StepsSection(s: HabitsUiState, vm: HabitsViewModel) {
             }
             !s.steps.connected -> {
                 Text(tr("Let FocusFit read your step count from Health Connect. Read-only, and it stays on your phone.", "Deixa o FocusFit ler a tua contagem de passos do Health Connect. Só leitura, e fica no teu telemóvel."))
-                Button(onClick = { permissionLauncher.launch(vm.healthPermissions) }) { Text(tr("Connect", "Ligar")) }
+                Button(onClick = { permissionLauncher.launch(vm.healthPermissions) }, colors = strongButtonColors()) { Text(tr("Connect", "Ligar")) }
             }
             else -> {
                 Row(verticalAlignment = Alignment.Bottom) {
@@ -184,8 +222,8 @@ private fun WeekBars(week: List<Pair<java.time.LocalDate, Int>>, goal: Int) {
                     Modifier
                         .fillMaxWidth()
                         .fillMaxHeight(fraction = (steps / max).coerceIn(0.02f, 1f) * 0.8f)
-                        .clip(RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp))
-                        .background(if (steps >= goal) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant),
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(if (steps >= goal) ringPalette().move else ringPalette().move.copy(alpha = 0.3f)),
                 )
                 Text(
                     date.dayOfWeek.getDisplayName(TextStyle.NARROW, Locale.getDefault()),
@@ -238,10 +276,10 @@ private fun ReadingTimerCard(startedAt: Long?, onStart: () -> Unit, onStop: () -
             if (startedAt != null) {
                 val sec = ((now - startedAt) / 1000).coerceAtLeast(0)
                 Text("%d:%02d".format(sec / 60, sec % 60), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
-                Button(onClick = onStop) { Text(tr("Stop & log", "Parar e registar")) }
+                Button(onClick = onStop, colors = strongButtonColors()) { Text(tr("Stop & log", "Parar e registar")) }
             } else {
                 Text(tr("Reading now?", "A ler agora?"), modifier = Modifier.weight(1f))
-                Button(onClick = onStart) { IconLabel(Icons.Outlined.PlayArrow, tr("Timer", "Cronómetro")) }
+                Button(onClick = onStart, colors = strongButtonColors()) { IconLabel(Icons.Outlined.PlayArrow, tr("Timer", "Cronómetro")) }
                 OutlinedButton(onClick = onLog) { Text(tr("Log", "Registar")) }
             }
         }

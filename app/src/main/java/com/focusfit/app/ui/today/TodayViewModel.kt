@@ -53,6 +53,8 @@ data class TodayUiState(
     val streak: Int,
     val weekScore: Double,
     val stepsLive: Boolean = false,
+    /** True when this week's shield already saved the streak from a missed day. */
+    val streakProtected: Boolean = false,
     /** Mon–Sun of this week with each day's completion (null = future / nothing logged). */
     val week: List<WeekDot> = emptyList(),
     /** Last 7 days, oldest first, today last. */
@@ -142,7 +144,9 @@ class TodayViewModel @Inject constructor(
                 dateLabel = date.format(DateTimeFormatter.ofPattern("EEEE, d MMM", Locale.getDefault())),
                 dayLabel = tr("$mode · ${if (dayPlan.isTrainingDay) "Training day" else "Light day"} · ~$kcal kcal", "$mode · ${if (dayPlan.isTrainingDay) "Dia de treino" else "Dia leve"} · ~$kcal kcal"),
                 items = items,
-                streak = Streaks.current(allRatios, date),
+                streak = Streaks.current(allRatios, date, Streaks.SHIELDS_PER_WEEK),
+                streakProtected = Streaks.streak(allRatios, date, Streaks.SHIELDS_PER_WEEK).protectedDays
+                    .any { !it.isBefore(date.with(DayOfWeek.MONDAY)) },
                 weekScore = Streaks.weekScore(allRatios, date),
                 stepsLive = live,
                 week = (0L..6L).map { i ->

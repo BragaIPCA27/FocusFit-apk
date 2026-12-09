@@ -171,7 +171,14 @@ fun GaugeArc(progress: Float, modifier: Modifier = Modifier, size: Dp = 220.dp, 
             val tl = Offset(s / 2, s / 2)
             val sz = Size(this.size.width - s, this.size.height - s)
             drawArc(track, 150f, 240f, false, tl, sz, style = Stroke(s, cap = StrokeCap.Round))
-            if (p > 0f) drawArc(start, 150f, 240f * p, false, tl, sz, style = Stroke(s, cap = StrokeCap.Round))
+            if (p > 0f) {
+                drawArc(start, 150f, 240f * p, false, tl, sz, style = Stroke(s, cap = StrokeCap.Round))
+            } else {
+                // At 0% a dot marks where the arc starts, so the gauge never looks broken.
+                val r = sz.width / 2
+                val a = Math.toRadians(150.0)
+                drawCircle(start, s / 2, Offset(tl.x + r + r * kotlin.math.cos(a).toFloat(), tl.y + sz.height / 2 + r * kotlin.math.sin(a).toFloat()))
+            }
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(top = 8.dp)) { content() }
     }

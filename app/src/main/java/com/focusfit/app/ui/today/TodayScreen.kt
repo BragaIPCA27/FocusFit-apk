@@ -2,6 +2,21 @@
 
 package com.focusfit.app.ui.today
 
+import androidx.compose.material.icons.outlined.Shield
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Surface
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
+import androidx.compose.material3.rememberSwipeToDismissBoxState
+import androidx.compose.material.icons.outlined.ExpandLess
+import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.material.icons.automirrored.outlined.Undo
 import com.focusfit.app.ui.common.ActivityRings
 import com.focusfit.app.ui.common.Ring
 import com.focusfit.app.ui.common.RingLegend
@@ -114,6 +129,8 @@ fun TodayScreen(onStartRoutine: (String) -> Unit, vm: TodayViewModel = hiltViewM
     val state by vm.state.collectAsStateWithLifecycle()
     val suggestion by vm.suggestion.collectAsStateWithLifecycle()
     var adding by remember { mutableStateOf(false) }
+    var showDone by rememberSaveable { mutableStateOf(false) }
+    val haptic = LocalHapticFeedback.current
     val showUndo = rememberUndoSnackbar()
     val deletedMessage = stringResource(R.string.deleted_todo)
     val promptDismissed by vm.notificationPromptDismissed.collectAsStateWithLifecycle()
@@ -160,19 +177,54 @@ fun TodayScreen(onStartRoutine: (String) -> Unit, vm: TodayViewModel = hiltViewM
                 }
             }
             if (allDone) item(key = "all-done") { AllDoneBanner(Modifier.animateItem()) }
-            items(s.items.sortedBy { it.done }, key = { it.def.id }) { item ->
-                Box(Modifier.animateItem()) {
+
+            // To-dos grouped as Training / Habits; finished ones fold into a "Done" section.
+            val pending = s.items.filter { !it.done }
+            val sections = listOf(
+                tr("Training", "Treino") to pending.filter { it.isTraining },
+                tr("Habits", "Hábitos") to pending.filter { !it.isTraining },
+            )
+            val doneItems = s.items.filter { it.done }
+            val card: @Composable (TodayItem) -> Unit = { item ->
+                val toggle = {
+                    haptic.performHapticFeedback(if (item.done) HapticFeedbackType.ToggleOff else HapticFeedbackType.ToggleOn)
+                    vm.toggle(item)
+                }
                 when (val kind = item.def.kind) {
-                    is TaskKind.Counter -> CounterCard(item, kind, s.waterWeek, onChange = { vm.changeCounter(item, it) })
-                    is TaskKind.Steps -> StepsCard(item, kind, s.stepsWeek, live = s.stepsLive, onToggle = { vm.toggle(item) })
-                    TaskKind.Check -> CheckCard(
-                        item,
-                        onToggle = { vm.toggle(item) },
-                        onDelete = item.def.customId?.let { id -> { vm.deleteCustom(id); showUndo(deletedMessage) { vm.undoDelete() } } },
-                        onStart = item.def.routineId?.let { id -> { onStartRoutine(id) } },
+                    is TaskKind.Counter -> CounterCard(item, kind, s.waterWeek, onChange = {
+                        haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                        vm.changeCounter(item, it)
+                    })
+                    is TaskKind.Steps -> SwipeToToggle(item.done, enabled = !s.stepsLive, onToggle = toggle) {
+                        StepsCard(item, kind, s.stepsWeek, live = s.stepsLive, onToggle = toggle)
+                    }
+                    TaskKind.Check -> SwipeToToggle(item.done, enabled = true, onToggle = toggle) {
+                        CheckCard(
+                            item,
+                            onToggle = toggle,
+                            onDelete = item.def.customId?.let { id -> { vm.deleteCustom(id); showUndo(deletedMessage) { vm.undoDelete() } } },
+                            onStart = item.def.routineId?.let { id -> { onStartRoutine(id) } },
+                        )
+                    }
+                }
+            }
+            sections.forEach { (title, list) ->
+                if (list.isNotEmpty()) {
+                    item(key = "header-$title") { SectionHeader(title, list.size, Modifier.animateItem()) }
+                    items(list, key = { it.def.id }) { item -> Box(Modifier.animateItem()) { card(item) } }
+                }
+            }
+            if (doneItems.isNotEmpty()) {
+                item(key = "header-done") {
+                    SectionHeader(
+                        tr("Done", "Feitas"),
+                        doneItems.size,
+                        Modifier.animateItem(),
+                        expanded = showDone,
+                        onToggle = { showDone = !showDone },
                     )
                 }
-                }
+                if (showDone) items(doneItems, key = { it.def.id }) { item -> Box(Modifier.animateItem()) { card(item) } }
             }
         }
         FloatingActionButton(
@@ -240,7 +292,14 @@ private fun Header(s: TodayUiState) {
                     StatPill(Icons.Outlined.TaskAlt, tr("${s.doneCount}/${s.items.size} done", "${s.doneCount}/${s.items.size} feitas"))
                     StatPill(
                         Icons.Outlined.LocalFireDepartment,
-                        if (s.streak > 0) tr("${s.streak}-day streak", "${s.streak} dias seguidos") else tr("Finish 80% to start a streak", "Cumpre 80% para começar uma sequência"),
+                        if (s.streak > 0) tr("${s.streak}-day streak", if (s.streak == 1) "1 dia seguido" else "${s.streak} dias seguidos")
+                        else tr("Finish 80% to start a streak", "Cumpre 80% para começar uma sequência"),
+                    )
+                    // One missed day a week doesn't break the streak; show when it has been used.
+                    StatPill(
+                        Icons.Outlined.Shield,
+                        if (s.streakProtected) tr("Streak protected this week", "Sequência protegida esta semana")
+                        else tr("1 day off allowed this week", "1 dia de folga permitido esta semana"),
                     )
                 }
             }
@@ -326,6 +385,75 @@ private fun NotificationPrompt(onAllow: () -> Unit, onNotNow: () -> Unit) {
     }
 }
 
+/** Sessions and the steps goal count as training; everything else is a habit. */
+private val TodayItem.isTraining: Boolean
+    get() = def.id.startsWith("session_") || def.kind is TaskKind.Steps
+
+/** A small section label over the list; with [onToggle] it folds/unfolds (used for "Done"). */
+@Composable
+private fun SectionHeader(title: String, count: Int, modifier: Modifier = Modifier, expanded: Boolean = true, onToggle: (() -> Unit)? = null) {
+    Row(
+        modifier.fillMaxWidth()
+            .clip(MaterialTheme.shapes.small)
+            .then(if (onToggle != null) Modifier.clickable(onClick = onToggle) else Modifier)
+            .padding(start = 4.dp, top = 10.dp, bottom = 2.dp, end = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(title.uppercase(), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, letterSpacing = 1.sp)
+        Text(
+            " · $count",
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+            modifier = Modifier.weight(1f),
+        )
+        if (onToggle != null) {
+            Icon(
+                if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                contentDescription = if (expanded) tr("Hide done", "Esconder feitas") else tr("Show done", "Mostrar feitas"),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+/** Swipe a to-do to the right to tick or untick it; the card springs back into place. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SwipeToToggle(done: Boolean, enabled: Boolean, onToggle: () -> Unit, content: @Composable () -> Unit) {
+    if (!enabled) { content(); return }
+    val state = rememberSwipeToDismissBoxState(
+        confirmValueChange = { value ->
+            if (value == SwipeToDismissBoxValue.StartToEnd) onToggle()
+            false // never actually dismiss: the list re-sorts the card itself
+        },
+    )
+    SwipeToDismissBox(
+        state = state,
+        enableDismissFromEndToStart = false,
+        backgroundContent = {
+            val scheme = MaterialTheme.colorScheme
+            Row(
+                Modifier.fillMaxSize().clip(CardDefaults.shape)
+                    .background(if (done) scheme.surfaceContainerHigh else scheme.primary)
+                    .padding(horizontal = 24.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    if (done) Icons.AutoMirrored.Outlined.Undo else Icons.Outlined.Check,
+                    contentDescription = null,
+                    tint = if (done) scheme.onSurface else scheme.onPrimary,
+                )
+                Text(
+                    if (done) tr("Not done", "Por fazer") else tr("Done", "Feita"),
+                    color = if (done) scheme.onSurface else scheme.onPrimary,
+                    style = MaterialTheme.typography.labelLarge,
+                    modifier = Modifier.padding(start = 8.dp),
+                )
+            }
+        },
+    ) { content() }
+}
+
 @Composable
 private fun CheckCard(item: TodayItem, onToggle: () -> Unit, onDelete: (() -> Unit)?, onStart: (() -> Unit)?) {
     Card(
@@ -377,8 +505,33 @@ private fun CounterCard(item: TodayItem, kind: TaskKind.Counter, week: List<Int>
                 IconButton(onClick = { onChange(-1) }, enabled = value > 0) {
                     Icon(Icons.Outlined.Remove, contentDescription = tr("Remove ${kind.step} ${kind.unit}", "Tirar ${kind.step} ${kind.unit}"))
                 }
-                FilledTonalIconButton(onClick = { onChange(+1) }) {
-                    Icon(Icons.Outlined.Add, contentDescription = tr("Add ${kind.step} ${kind.unit}", "Adicionar ${kind.step} ${kind.unit}"))
+                // Tap = one glass; long-press = pick a bigger amount.
+                var more by remember { mutableStateOf(false) }
+                Box {
+                    Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.secondaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                        modifier = Modifier.size(48.dp).clip(CircleShape).combinedClickable(
+                            onClickLabel = tr("Add ${kind.step} ${kind.unit}", "Adicionar ${kind.step} ${kind.unit}"),
+                            onLongClickLabel = tr("Choose an amount", "Escolher a quantidade"),
+                            onLongClick = { more = true },
+                            onClick = { onChange(+1) },
+                        ),
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(Icons.Outlined.Add, contentDescription = tr("Add ${kind.step} ${kind.unit}", "Adicionar ${kind.step} ${kind.unit}"))
+                        }
+                    }
+                    DropdownMenu(expanded = more, onDismissRequest = { more = false }) {
+                        listOf(2 to "+500 ml", 3 to "+750 ml", 4 to "+1 L").forEach { (glasses, label) ->
+                            DropdownMenuItem(
+                                text = { Text(label) },
+                                leadingIcon = { Icon(Icons.Outlined.WaterDrop, contentDescription = null) },
+                                onClick = { onChange(glasses); more = false },
+                            )
+                        }
+                    }
                 }
             }
             LinearProgressIndicator(

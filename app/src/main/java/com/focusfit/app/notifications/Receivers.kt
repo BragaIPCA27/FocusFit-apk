@@ -51,7 +51,12 @@ class ReminderReceiver : HiltBroadcastReceiver() {
             ACTION_REMINDER -> runAsync {
                 val r = intent.getReminder() ?: return@runAsync
                 if (r.taskId != null && scheduler.isTaskDone(r.taskId)) return@runAsync
-                notifier.show(r)
+                // The Sunday review gets this week's real numbers, worked out when it fires.
+                val shown = if (r.category == ReminderCategory.WEEKLY && java.time.LocalDate.now().dayOfWeek == java.time.DayOfWeek.SUNDAY) {
+                    val (title, text) = scheduler.weeklySummary()
+                    r.copy(title = title, text = text)
+                } else r
+                notifier.show(shown)
             }
             ACTION_NUDGE -> runAsync {
                 val profile = profiles.savedProfile.first() ?: return@runAsync

@@ -1,5 +1,9 @@
 package com.focusfit.app.ui.session
-
+import com.focusfit.app.ui.common.HeroCard
+import com.focusfit.app.ui.common.strongButtonColors
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.outlined.PlayArrow
 import com.focusfit.app.domain.tr
 import androidx.compose.material.icons.outlined.PlayCircle
 import androidx.compose.material.icons.outlined.Search
@@ -128,8 +132,19 @@ fun SessionScreen(onClose: () -> Unit, vm: SessionViewModel = hiltViewModel()) {
 private fun Overview(s: SessionUiState, onStart: () -> Unit, onVideo: (Exercise) -> Unit) {
     val routine = s.routine!!
     val ls = s.levelStatus
-    InfoCard {
-        Text(tr("~${SessionBuilder.estimatedMinutes(s.steps)} min · ", "~${SessionBuilder.estimatedMinutes(s.steps)} min · ") + if (routine.isCircuit) tr("circuit", "circuito") else tr("sets", "séries"))
+    HeroCard(
+        tr("Home routine", "Rotina em casa"),
+        tr("~${SessionBuilder.estimatedMinutes(s.steps)} min", "~${SessionBuilder.estimatedMinutes(s.steps)} min"),
+        subtitle = (if (routine.isCircuit) tr("Circuit", "Circuito") else tr("Sets", "Séries")) +
+            tr(" · ${s.steps.filter { !it.isRest }.distinctBy { it.routineStepIndex }.size} exercises", " · ${s.steps.filter { !it.isRest }.distinctBy { it.routineStepIndex }.size} exercícios"),
+    ) {
+        LinearProgressIndicator(
+            progress = { if (ls.isMax) 1f else ls.easySessions / Progression.SESSIONS_TO_LEVEL_UP.toFloat() },
+            modifier = Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 6.dp).height(8.dp),
+            strokeCap = StrokeCap.Round,
+            gapSize = 0.dp,
+            drawStopIndicator = {},
+        )
         Text(
             when {
                 ls.tooHard -> tr("Your last 2 sessions felt very hard. Use the Easier buttons where needed.", "As tuas 2 últimas sessões foram muito difíceis. Usa os botões Mais fácil onde precisares.")
@@ -140,18 +155,28 @@ private fun Overview(s: SessionUiState, onStart: () -> Unit, onVideo: (Exercise)
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
-    // Unique exercises in order, with their amount.
-    s.steps.filter { !it.isRest }.distinctBy { it.routineStepIndex }.forEach { step ->
-        val sets = s.steps.count { !it.isRest && it.routineStepIndex == step.routineStepIndex && it.sideLabel != "right" }
-        val ex = step.exercise!!
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("• ${ex.name}", modifier = Modifier.weight(1f))
-            Text("${sets}× ${step.amount}", color = MaterialTheme.colorScheme.onSurfaceVariant)
-            IconButton(onClick = { onVideo(ex) }) { Icon(if (s.videoFor(ex) != null) Icons.Outlined.PlayCircle else Icons.Outlined.Search, contentDescription = tr("How to do ${ex.name}", "Como fazer ${ex.name}")) }
+    // Unique exercises in order, numbered, with their amount.
+    InfoCard {
+        s.steps.filter { !it.isRest }.distinctBy { it.routineStepIndex }.forEachIndexed { i, step ->
+            val sets = s.steps.count { !it.isRest && it.routineStepIndex == step.routineStepIndex && it.sideLabel != "right" }
+            val ex = step.exercise!!
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Box(
+                    Modifier.size(32.dp).background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) { Text("${i + 1}", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onPrimaryContainer) }
+                Column(Modifier.weight(1f)) {
+                    Text(ex.name, style = MaterialTheme.typography.bodyLarge)
+                    Text("${sets}× ${step.amount}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                IconButton(onClick = { onVideo(ex) }) { Icon(if (s.videoFor(ex) != null) Icons.Outlined.PlayCircle else Icons.Outlined.Search, contentDescription = tr("How to do ${ex.name}", "Como fazer ${ex.name}")) }
+            }
         }
     }
-    Spacer(Modifier.height(8.dp))
-    Button(onClick = onStart, modifier = Modifier.fillMaxWidth()) { Text(tr("Start", "Começar")) }
+    Spacer(Modifier.height(4.dp))
+    Button(onClick = onStart, modifier = Modifier.fillMaxWidth().height(56.dp), colors = strongButtonColors()) {
+        IconLabel(Icons.Outlined.PlayArrow, tr("Start", "Começar"))
+    }
     Text(
         tr("Stop if something hurts, especially your lower back, and switch to the easier version.", "Para se algo doer, sobretudo a lombar, e muda para a versão mais fácil."),
         style = MaterialTheme.typography.bodySmall,
@@ -175,7 +200,9 @@ private fun Active(s: SessionUiState, vm: SessionViewModel, onVideo: (Exercise) 
         val remaining = if (idx == s.index) s.remaining else shown.seconds
         Card(
             Modifier.fillMaxWidth(),
-            colors = if (shown.isRest) CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
+            shape = MaterialTheme.shapes.extraLarge,
+            // Rest is blue, work is green, so you can tell them apart at a glance across the room.
+            colors = if (shown.isRest) CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer, contentColor = MaterialTheme.colorScheme.onTertiaryContainer)
             else CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
         ) {
             Column(
@@ -190,6 +217,14 @@ private fun Active(s: SessionUiState, vm: SessionViewModel, onVideo: (Exercise) 
                 } else {
                     Text(shown.amount, fontSize = 40.sp, fontWeight = FontWeight.Bold, fontFamily = Outfit)
                 }
+                // During a rest, the next exercise takes centre stage.
+                if (shown.isRest && idx == s.index) {
+                    s.next?.let { n ->
+                        Text(tr("UP NEXT", "A SEGUIR"), style = MaterialTheme.typography.labelLarge, letterSpacing = 1.sp, modifier = Modifier.padding(top = 8.dp))
+                        Text(n.title, style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
+                        Text(n.amount, style = MaterialTheme.typography.titleMedium)
+                    }
+                }
             }
         }
     }
@@ -198,9 +233,9 @@ private fun Active(s: SessionUiState, vm: SessionViewModel, onVideo: (Exercise) 
         OutlinedButton(onClick = vm::back, enabled = s.index > 0, modifier = Modifier.weight(1f)) { Text(tr("Back", "Voltar")) }
         if (s.remaining != null) {
             OutlinedButton(onClick = vm::togglePause, modifier = Modifier.weight(1f)) { Text(if (s.paused) tr("Resume", "Retomar") else tr("Pause", "Pausa")) }
-            Button(onClick = vm::advance, modifier = Modifier.weight(1f)) { Text(tr("Skip", "Saltar")) }
+            Button(onClick = vm::advance, modifier = Modifier.weight(1f), colors = strongButtonColors()) { Text(tr("Skip", "Saltar")) }
         } else {
-            Button(onClick = vm::advance, modifier = Modifier.weight(2f)) { IconLabel(Icons.Outlined.Check, tr("Done", "Feito")) }
+            Button(onClick = vm::advance, modifier = Modifier.weight(2f).height(52.dp), colors = strongButtonColors()) { IconLabel(Icons.Outlined.Check, tr("Done", "Feito")) }
         }
     }
 
@@ -218,7 +253,7 @@ private fun Active(s: SessionUiState, vm: SessionViewModel, onVideo: (Exercise) 
     step.exercise?.cues?.takeIf { it.isNotEmpty() }?.let { cues ->
         InfoCard { cues.forEach { Bullet(Icons.Outlined.Check, it) } }
     }
-    s.next?.let { n ->
+    if (!step.isRest) s.next?.let { n ->
         Text(
             tr("Next: ${n.title} · ${n.amount}", "A seguir: ${n.title} · ${n.amount}"),
             style = MaterialTheme.typography.bodyMedium,

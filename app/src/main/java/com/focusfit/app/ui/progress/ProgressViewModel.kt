@@ -75,7 +75,7 @@ class ProgressViewModel @Inject constructor(
             ratePerWeek = rate,
             weeksToTarget = trend.lastOrNull()?.let { WeightTrend.weeksToTarget(it.second, profile.targetWeightKg, rate) },
             ratios = ratios.filterKeys { !it.isBefore(heatmapStart) },
-            currentStreak = Streaks.current(ratios, today),
+            currentStreak = Streaks.current(ratios, today, Streaks.SHIELDS_PER_WEEK),
             bestStreak = bestStreak(ratios),
             review = rev?.first,
             reviewIsThisWeek = rev?.second ?: false,

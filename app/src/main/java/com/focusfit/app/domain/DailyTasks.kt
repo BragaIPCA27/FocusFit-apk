@@ -93,16 +93,40 @@ object Streaks {
     /** A day counts towards the streak when at least this share of its to-dos is done. */
     const val GOOD_DAY = 0.8
 
-    /** Consecutive good days ending today, or ending yesterday if today isn't good (yet). */
-    fun current(ratios: Map<LocalDate, Double>, today: LocalDate): Int {
-        var day = if ((ratios[today] ?: 0.0) >= GOOD_DAY) today else today.minusDays(1)
-        var streak = 0
-        while ((ratios[day] ?: 0.0) >= GOOD_DAY) {
-            streak++
+    /** Missed days per Monday–Sunday week that don't break the streak (the app uses 1). */
+    const val SHIELDS_PER_WEEK = 1
+
+    /** A streak: [days] good days in a row, and the missed days that a shield protected. */
+    data class Streak(val days: Int, val protectedDays: Set<LocalDate>)
+
+    /**
+     * Consecutive good days ending today, or ending yesterday if today isn't good (yet).
+     * Up to [shieldsPerWeek] missed days per week are bridged, as long as the day before them was
+     * good; a protected day keeps the streak alive but doesn't add to it.
+     */
+    fun streak(ratios: Map<LocalDate, Double>, today: LocalDate, shieldsPerWeek: Int = 0): Streak {
+        fun good(d: LocalDate) = (ratios[d] ?: 0.0) >= GOOD_DAY
+        var day = if (good(today)) today else today.minusDays(1)
+        var days = 0
+        val used = mutableMapOf<LocalDate, Int>()
+        val protected = mutableSetOf<LocalDate>()
+        while (true) {
+            if (good(day)) {
+                days++
+            } else {
+                val week = day.minusDays((day.dayOfWeek.value - 1).toLong())
+                if ((used[week] ?: 0) >= shieldsPerWeek || !good(day.minusDays(1))) break
+                used[week] = (used[week] ?: 0) + 1
+                protected += day
+            }
             day = day.minusDays(1)
         }
-        return streak
+        return Streak(days, protected)
     }
+
+    /** Length of [streak]; without shields unless asked. */
+    fun current(ratios: Map<LocalDate, Double>, today: LocalDate, shieldsPerWeek: Int = 0): Int =
+        streak(ratios, today, shieldsPerWeek).days
 
     /** Average completion from Monday of this week up to and including today. */
     fun weekScore(ratios: Map<LocalDate, Double>, today: LocalDate): Double {

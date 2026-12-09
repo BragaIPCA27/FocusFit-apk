@@ -26,14 +26,18 @@ import java.time.DayOfWeek
 import java.time.LocalTime
 import javax.inject.Inject
 
-enum class OnboardingStep(val title: String, val subtitle: String) {
-    ABOUT(tr("About you", "Sobre ti"), tr("Used to estimate how much energy you burn.", "Serve para estimar quanta energia gastas.")),
-    GOAL(tr("Your goal", "O teu objetivo"), tr("A steady pace is easier to keep.", "Um ritmo constante é mais fácil de manter.")),
-    SPORTS(tr("Your sports", "Os teus desportos"), tr("Add what you already do. Your plan is built around it.", "Adiciona o que já fazes. O teu plano é construído à volta disso.")),
-    WEEK(tr("Your week", "A tua semana"), tr("Office days get different suggestions, like a lunch walk.", "Os dias de escritório têm sugestões diferentes, como uma caminhada ao almoço.")),
-    ACTIVITY(tr("Daily movement", "Movimento diário"), tr("Your step goal starts just above where you are now.", "O teu objetivo de passos começa um pouco acima de onde estás agora.")),
-    FOOD(tr("Food", "Alimentação"), tr("Meal ideas only show what you eat.", "As ideias de refeições só mostram o que comes.")),
-    SUMMARY(tr("Your plan", "O teu plano"), tr("You can change all of this later in Profile.", "Podes mudar tudo isto mais tarde no Perfil.")),
+enum class OnboardingStep(private val titleEn: String, private val titlePt: String, private val subtitleEn: String, private val subtitlePt: String) {
+    ABOUT("About you", "Sobre ti", "Used to estimate how much energy you burn.", "Serve para estimar quanta energia gastas."),
+    GOAL("Your goal", "O teu objetivo", "A steady pace is easier to keep.", "Um ritmo constante é mais fácil de manter."),
+    SPORTS("Your sports", "Os teus desportos", "Add what you already do. Your plan is built around it.", "Adiciona o que já fazes. O teu plano é construído à volta disso."),
+    WEEK("Your week", "A tua semana", "Office days get different suggestions, like a lunch walk.", "Os dias de escritório têm sugestões diferentes, como uma caminhada ao almoço."),
+    ACTIVITY("Daily movement", "Movimento diário", "Your step goal starts just above where you are now.", "O teu objetivo de passos começa um pouco acima de onde estás agora."),
+    FOOD("Food", "Alimentação", "Meal ideas only show what you eat.", "As ideias de refeições só mostram o que comes."),
+    SUMMARY("Your plan", "O teu plano", "You can change all of this later in Profile.", "Podes mudar tudo isto mais tarde no Perfil.");
+
+    // Translated on every read, so a language change shows up without restarting the app.
+    val title: String get() = tr(titleEn, titlePt)
+    val subtitle: String get() = tr(subtitleEn, subtitlePt)
 }
 
 data class OnboardingState(

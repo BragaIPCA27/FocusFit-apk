@@ -24,16 +24,22 @@ enum class Pace(val kgPerWeek: Double, val kcalAdjust: Int) {
 enum class WorkMode { OFFICE, REMOTE, OFF }
 
 /** Ingredients a meal can contain; used for diet styles and personal exclusions (allergies, dislikes). */
-enum class FoodTag(val label: String) {
-    MEAT(tr("Meat", "Carne")), PORK(tr("Pork", "Porco")), FISH(tr("Fish & seafood", "Peixe e marisco")), EGGS(tr("Eggs", "Ovos")), DAIRY(tr("Dairy / lactose", "Laticínios / lactose")),
-    GLUTEN(tr("Gluten", "Glúten")), NUTS(tr("Nuts", "Frutos secos")), SOY(tr("Soy", "Soja")),
+enum class FoodTag(private val labelEn: String, private val labelPt: String) {
+    MEAT("Meat", "Carne"), PORK("Pork", "Porco"), FISH("Fish & seafood", "Peixe e marisco"), EGGS("Eggs", "Ovos"), DAIRY("Dairy / lactose", "Laticínios / lactose"),
+    GLUTEN("Gluten", "Glúten"), NUTS("Nuts", "Frutos secos"), SOY("Soy", "Soja");
+
+    // Translated on every read, so a language change shows up without restarting the app.
+    val label: String get() = tr(labelEn, labelPt)
 }
 
-enum class DietStyle(val label: String, val excludes: Set<FoodTag>) {
-    ANY(tr("Everything", "Tudo"), emptySet()),
-    PESCATARIAN(tr("Pescatarian", "Pescetariano"), setOf(FoodTag.MEAT, FoodTag.PORK)),
-    VEGETARIAN(tr("Vegetarian", "Vegetariano"), setOf(FoodTag.MEAT, FoodTag.PORK, FoodTag.FISH)),
-    VEGAN(tr("Vegan", "Vegano"), setOf(FoodTag.MEAT, FoodTag.PORK, FoodTag.FISH, FoodTag.EGGS, FoodTag.DAIRY)),
+enum class DietStyle(private val labelEn: String, private val labelPt: String, val excludes: Set<FoodTag>) {
+    ANY("Everything", "Tudo", emptySet()),
+    PESCATARIAN("Pescatarian", "Pescetariano", setOf(FoodTag.MEAT, FoodTag.PORK)),
+    VEGETARIAN("Vegetarian", "Vegetariano", setOf(FoodTag.MEAT, FoodTag.PORK, FoodTag.FISH)),
+    VEGAN("Vegan", "Vegano", setOf(FoodTag.MEAT, FoodTag.PORK, FoodTag.FISH, FoodTag.EGGS, FoodTag.DAIRY));
+
+    // Translated on every read, so a language change shows up without restarting the app.
+    val label: String get() = tr(labelEn, labelPt)
 }
 
 /** User-set targets that replace the calculated ones (null = use the suggestion). */

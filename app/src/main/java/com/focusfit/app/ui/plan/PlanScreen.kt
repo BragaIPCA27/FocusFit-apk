@@ -1,4 +1,10 @@
 package com.focusfit.app.ui.plan
+
+import androidx.compose.material.icons.outlined.SportsMartialArts
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CircleShape
+import com.focusfit.app.ui.common.EmojiLabel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -102,6 +108,10 @@ private fun TrainingTab(state: PlanUiState, vm: PlanViewModel, onStartRoutine: (
     var addingTo by remember { mutableStateOf<LocalDate?>(null) }
     var moving by remember { mutableStateOf<Pair<LocalDate, PlannedSession>?>(null) }
     val training by vm.training.collectAsStateWithLifecycle()
+    // One day at a time: today on this week, Monday on next week.
+    var selected by remember(state.weekOffset) {
+        mutableStateOf(if (state.weekOffset == 0) state.today else state.week.firstOrNull()?.date ?: state.today)
+    }
     LifecycleResumeEffect(Unit) {
         vm.refreshTraining()
         onPauseOrDispose { }
@@ -121,15 +131,16 @@ private fun TrainingTab(state: PlanUiState, vm: PlanViewModel, onStartRoutine: (
                 }
             }
         }
-        items(state.week, key = { it.date.toString() }) { day ->
+        item(key = "days") { DayPicker(state.week, selected, state.today, onSelect = { selected = it }) }
+        items(state.week.filter { it.date == selected }, key = { it.date.toString() }) { day ->
             val date = day.date ?: return@items
             val isToday = date == state.today
             InfoCard {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        "${date.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault())} ${date.dayOfMonth}" +
+                        "${date.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.getDefault()).replaceFirstChar { it.uppercase() }}, ${date.dayOfMonth}" +
                             if (isToday) tr(" · today", " · hoje") else "",
-                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.titleMedium,
                         color = if (isToday) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.weight(1f),
                     )
@@ -219,7 +230,7 @@ private fun TrainingTab(state: PlanUiState, vm: PlanViewModel, onStartRoutine: (
                 Column {
                     state.addable.forEach { s ->
                         TextButton(onClick = { vm.add(date, s); addingTo = null }, modifier = Modifier.fillMaxWidth()) {
-                            Text("${s.emoji} ${s.title}" + (s.time?.let { " · $it" } ?: ""), modifier = Modifier.fillMaxWidth())
+                            EmojiLabel(s.emoji, s.title + (s.time?.let { " · $it" } ?: ""), Modifier.fillMaxWidth())
                         }
                     }
                 }
@@ -256,7 +267,7 @@ private fun SessionRow(s: PlannedSession, onStart: (() -> Unit)?, onSkip: (() ->
     val time = s.time?.let { " · $it" } ?: ""
     val dur = if (s.durationMin > 0) " · ${s.durationMin}′" else ""
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text("${s.emoji} ${s.title}$time$dur", modifier = Modifier.weight(1f))
+        EmojiLabel(s.emoji, "${s.title}$time$dur", Modifier.weight(1f))
         if (onStart != null) IconButton(onClick = onStart) { Icon(Icons.Outlined.PlayArrow, contentDescription = tr("Start ${s.title}", "Começar ${s.title}")) }
         if (onSkip != null || onMove != null) {
             Box {
@@ -384,6 +395,7 @@ private fun TrainingHero(t: WeekTraining, today: com.focusfit.app.domain.DayPlan
                         t.planned == 0 -> tr("Free week", "Semana livre")
                         t.done >= t.planned -> tr("Week done!", "Semana feita!")
                         t.ratio >= 0.5f -> tr("On track", "No bom caminho")
+                        t.done == 0 -> tr("Your first session awaits", "A primeira sessão espera por ti")
                         else -> tr("Let's go", "Vamos a isso")
                     },
                     style = MaterialTheme.typography.titleMedium,
@@ -396,7 +408,7 @@ private fun TrainingHero(t: WeekTraining, today: com.focusfit.app.domain.DayPlan
                 )
             }
             Text(
-                next?.let { tr("Today: ", "Hoje: ") + "${it.emoji} ${it.title}" + (it.time?.let { tm -> " · $tm" } ?: "") }
+                next?.let { tr("Today: ", "Hoje: ") + it.title + (it.time?.let { tm -> " · $tm" } ?: "") }
                     ?: tr("Today: rest day", "Hoje: dia de descanso"),
                 style = MaterialTheme.typography.titleSmall,
                 modifier = Modifier.padding(top = 4.dp, bottom = 14.dp),
@@ -416,13 +428,56 @@ private fun TrainingHero(t: WeekTraining, today: com.focusfit.app.domain.DayPlan
     }
 }
 
+/** Mon–Sun selector: day number in a circle, a dot per planned session underneath. */
+@Composable
+private fun DayPicker(week: List<com.focusfit.app.domain.DayPlan>, selected: LocalDate, today: LocalDate, onSelect: (LocalDate) -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+        week.forEach { day ->
+            val date = day.date ?: return@forEach
+            val isSel = date == selected
+            val count = day.sessions.count { it.type != SessionType.REST }
+            Column(
+                Modifier.clip(MaterialTheme.shapes.medium).clickable { onSelect(date) }.padding(horizontal = 2.dp, vertical = 4.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(
+                    date.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault()).trimEnd('.').take(3).uppercase(),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (isSel) scheme.onSurface else scheme.onSurfaceVariant,
+                )
+                Box(
+                    Modifier.size(40.dp).clip(CircleShape).then(
+                        when {
+                            isSel -> Modifier.background(scheme.inverseSurface)
+                            date == today -> Modifier.border(2.dp, scheme.primary, CircleShape)
+                            else -> Modifier.background(scheme.surfaceContainer)
+                        },
+                    ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        "${date.dayOfMonth}",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = if (isSel) scheme.inverseOnSurface else scheme.onSurface,
+                    )
+                }
+                Row(Modifier.height(6.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                    repeat(count.coerceAtMost(3)) { Box(Modifier.size(5.dp).background(scheme.primary, CircleShape)) }
+                }
+            }
+        }
+    }
+}
+
 /** A small gradient tile with an icon, standing in for a photo on each home routine. */
 @Composable
 private fun RoutineArt(id: String) {
     val rp = ringPalette()
     val (icon, color) = when (id) {
         WeekPlanner.CORE_A -> Icons.Outlined.SelfImprovement to rp.move
-        WeekPlanner.CORE_B -> Icons.Outlined.SportsMma to rp.habits
+        WeekPlanner.CORE_B -> Icons.Outlined.SportsMartialArts to rp.habits
         WeekPlanner.MOBILITY -> Icons.Outlined.AccessibilityNew to rp.water
         else -> Icons.Outlined.Bolt to MaterialTheme.colorScheme.primary
     }
@@ -434,7 +489,8 @@ private fun RoutineArt(id: String) {
     ) { Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(32.dp)) }
 }
 
-private val ROUTINES = listOf(
+// A getter (not a stored list) so the names follow the current language.
+private val ROUTINES: List<Triple<String, String, String>> get() = listOf(
     Triple(WeekPlanner.CORE_A, tr("Core A · stability", "Core A · estabilidade"), tr("Dead bug, plank, side plank, bird dog, bridge · ~15 min", "Dead bug, prancha, prancha lateral, bird dog, ponte · ~15 min")),
     Triple(WeekPlanner.CORE_B, tr("Core B · power & rotation", "Core B · potência e rotação"), tr("Combat-focused circuit · ~15 min", "Circuito focado em combate · ~15 min")),
     Triple(WeekPlanner.MOBILITY, tr("Mobility", "Mobilidade"), tr("Hips, spine, thoracic · ~10 min", "Ancas, coluna, torácica · ~10 min")),

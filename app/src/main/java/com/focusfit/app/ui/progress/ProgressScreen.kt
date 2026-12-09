@@ -1,5 +1,13 @@
 package com.focusfit.app.ui.progress
-
+import com.focusfit.app.ui.common.HeroCard
+import com.focusfit.app.ui.common.StatRow
+import com.focusfit.app.ui.common.IconLabel
+import com.focusfit.app.ui.common.strongButtonColors
+import com.focusfit.app.domain.Streaks
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.material.icons.outlined.Add
+import kotlin.math.roundToInt
 import com.focusfit.app.domain.tr
 import com.focusfit.app.ui.common.SectionTitle
 import com.focusfit.app.ui.common.Bullet
@@ -88,8 +96,7 @@ fun ProgressScreen(vm: ProgressViewModel = hiltViewModel()) {
     }
 
     LazyColumn(contentPadding = PaddingValues(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        item { ScreenTitle(tr("Progress", "Progresso")) }
-        item { WeightCard(s, onLog = { logging = true }) }
+        item { WeightHero(s, onLog = { logging = true }) }
         if (s.weights.size >= 2) item { WeightChart(s) }
         item { HabitsCard(s) }
         s.review?.let { r -> item { ReviewCard(r, s.reviewIsThisWeek) } }
@@ -115,28 +122,49 @@ fun ProgressScreen(vm: ProgressViewModel = hiltViewModel()) {
 }
 
 @Composable
-private fun WeightCard(s: ProgressUiState, onLog: () -> Unit) {
-    InfoCard(Modifier.padding(horizontal = 16.dp)) {
-        SectionTitle(Icons.Outlined.MonitorWeight, tr("Weight", "Peso"), style = MaterialTheme.typography.titleLarge)
+private fun WeightHero(s: ProgressUiState, onLog: () -> Unit) {
+    HeroCard(tr("Progress", "Progresso"), tr("Weight", "Peso"), Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp)) {
         val latest = s.latest
         if (latest == null) {
-            Text(tr("Log your first weigh-in. Once a week (Monday, before breakfast) is enough. The trend matters, not single days.", "Regista a tua primeira pesagem. Uma vez por semana (segunda, antes do pequeno-almoço) chega. O que conta é a tendência, não os dias soltos."))
-        } else {
-            Row(verticalAlignment = Alignment.Bottom) {
-                Text(tr("${"%.1f".format(s.trendNow ?: latest.kg)} kg", "${"%.1f".format(s.trendNow ?: latest.kg)} kg"), style = MaterialTheme.typography.displaySmall)
-                Text(tr("  trend · goal ${s.profile.targetWeightKg} kg", "  tendência · objetivo ${s.profile.targetWeightKg} kg"), modifier = Modifier.padding(bottom = 6.dp))
-            }
-            s.totalChange?.let { Text(tr("${signed(it)} kg since ${s.weights.first().date.shortLabel()}", "${signed(it)} kg desde ${s.weights.first().date.shortLabel()}")) }
             Text(
-                when {
-                    s.ratePerWeek == null -> tr("Log for 2+ weeks to see your pace.", "Regista durante 2 semanas ou mais para veres o teu ritmo.")
-                    s.weeksToTarget != null -> tr("${signed(s.ratePerWeek)} kg/week · ~${s.weeksToTarget} weeks to your goal", "${signed(s.ratePerWeek)} kg/semana · ~${s.weeksToTarget} semanas até ao objetivo")
-                    else -> tr("${signed(s.ratePerWeek)} kg/week", "${signed(s.ratePerWeek)} kg/semana")
-                },
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                tr("Log your first weigh-in. Once a week (Monday, before breakfast) is enough. The trend matters, not single days.", "Regista a tua primeira pesagem. Uma vez por semana (segunda, antes do pequeno-almoço) chega. O que conta é a tendência, não os dias soltos."),
+                modifier = Modifier.padding(top = 8.dp),
+            )
+        } else {
+            val now = s.trendNow ?: latest.kg
+            val start = s.weights.first().kg
+            val goal = s.profile.targetWeightKg
+            Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.padding(top = 12.dp)) {
+                Text("%.1f".format(now), style = MaterialTheme.typography.displayLarge)
+                Text(" kg", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(bottom = 10.dp))
+            }
+            Text(tr("Trend · goal $goal kg", "Tendência · objetivo $goal kg"), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            // How far along the way from the first weigh-in to the goal.
+            val ratio = if (start == goal) 1f else ((start - now) / (start - goal)).toFloat().coerceIn(0f, 1f)
+            LinearProgressIndicator(
+                progress = { ratio },
+                modifier = Modifier.fillMaxWidth().padding(top = 14.dp).height(10.dp),
+                strokeCap = StrokeCap.Round,
+                gapSize = 0.dp,
+                drawStopIndicator = {},
+            )
+            Row(Modifier.fillMaxWidth().padding(top = 4.dp)) {
+                Text("%.1f kg".format(start), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+                Text(tr("${(ratio * 100).roundToInt()}% of the way", "${(ratio * 100).roundToInt()}% do caminho"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
+                Text("$goal kg", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f), textAlign = TextAlign.End)
+            }
+            StatRow(
+                (s.totalChange?.let { "${signed(it)} kg" } ?: "—") to tr("since ${s.weights.first().date.shortLabel()}", "desde ${s.weights.first().date.shortLabel()}"),
+                (s.ratePerWeek?.let { signed(it) } ?: "—") to tr("kg / week", "kg / semana"),
+                (s.weeksToTarget?.let { "~$it" } ?: "—") to tr("weeks to goal", "semanas até ao fim"),
+                modifier = Modifier.padding(top = 14.dp),
             )
         }
-        Button(onClick = onLog, modifier = Modifier.padding(top = 4.dp)) { Text(tr("Log weight", "Registar peso")) }
+        Button(
+            onClick = onLog,
+            modifier = Modifier.fillMaxWidth().padding(top = 16.dp).height(52.dp),
+            colors = strongButtonColors(),
+        ) { IconLabel(Icons.Outlined.Add, tr("Log weight", "Registar peso")) }
     }
 }
 
@@ -224,7 +252,12 @@ private fun HabitsCard(s: ProgressUiState) {
     val start = today.with(DayOfWeek.MONDAY).minusWeeks(ProgressUiState.HEATMAP_WEEKS - 1L)
     InfoCard(Modifier.padding(horizontal = 16.dp)) {
         SectionTitle(Icons.Outlined.EventAvailable, tr("Consistency", "Consistência"), style = MaterialTheme.typography.titleLarge)
-        Text(tr("${s.currentStreak}-day streak · best ${s.bestStreak}", "${s.currentStreak} dias seguidos · melhor ${s.bestStreak}"))
+        StatRow(
+            "${s.currentStreak}" to tr("current streak", "sequência atual"),
+            "${s.bestStreak}" to tr("best streak", "melhor sequência"),
+            "${s.ratios.values.count { it >= Streaks.GOOD_DAY }}" to tr("good days", "dias bons"),
+            modifier = Modifier.padding(top = 4.dp, bottom = 4.dp),
+        )
         Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 DayOfWeek.entries.forEach { d ->

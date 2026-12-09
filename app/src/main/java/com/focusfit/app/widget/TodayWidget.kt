@@ -2,6 +2,17 @@ package com.focusfit.app.widget
 
 import com.focusfit.app.domain.tr
 import android.content.Context
+import android.content.res.Configuration
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.RectF
+import androidx.glance.Image
+import androidx.glance.ImageProvider
+import androidx.glance.layout.Alignment
+import androidx.glance.layout.Row
+import androidx.glance.layout.size
+import androidx.glance.layout.width
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceId
@@ -46,13 +57,51 @@ interface WidgetEntryPoint {
     fun settings(): SettingsRepository
 }
 
-private data class WidgetData(val done: Int, val total: Int, val streak: Int, val next: List<String>, val onboarded: Boolean)
+private data class WidgetData(
+    val done: Int,
+    val total: Int,
+    val streak: Int,
+    val next: List<String>,
+    val onboarded: Boolean,
+    /** Training, water and habits progress (0..1), as on the Today rings. */
+    val rings: List<Float> = emptyList(),
+)
+
+/** Same ring colours as the app: brighter on a dark home screen. */
+private fun ringColors(context: Context): List<Int> {
+    val night = (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+    return if (night) listOf(0xFF6FD69C.toInt(), 0xFF7CC4F5.toInt(), 0xFFF5B862.toInt())
+    else listOf(0xFF1F9D5C.toInt(), 0xFF2382CC.toInt(), 0xFFE08A1E.toInt())
+}
+
+/** Glance can't draw arcs, so the three rings are painted into a bitmap. */
+private fun ringsBitmap(progress: List<Float>, colors: List<Int>, sizePx: Int = 240): Bitmap {
+    val bmp = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(bmp)
+    val stroke = sizePx * 0.11f
+    val gap = sizePx * 0.025f
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = stroke; strokeCap = Paint.Cap.ROUND }
+    progress.forEachIndexed { i, p ->
+        val inset = stroke / 2 + i * (stroke + gap)
+        val rect = RectF(inset, inset, sizePx - inset, sizePx - inset)
+        val c = colors[i % colors.size]
+        paint.color = c
+        paint.alpha = 50
+        canvas.drawArc(rect, 0f, 360f, false, paint)
+        if (p > 0f) {
+            paint.alpha = 255
+            canvas.drawArc(rect, -90f, 360f * p.coerceIn(0.02f, 1f), false, paint)
+        }
+    }
+    return bmp
+}
 
 /** Home-screen widget: today's progress, streak and the next few to-dos. Tap to open the app. */
 class TodayWidget : GlanceAppWidget() {
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val data = load(context)
+        val colors = ringColors(context)
         provideContent {
             GlanceTheme {
                 Column(
@@ -71,15 +120,25 @@ class TodayWidget : GlanceAppWidget() {
                         Text(tr("Open the app to set up your plan.", "Abre a app para criares o teu plano."), style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant))
                         return@Column
                     }
-                    Text(
-                        tr("${data.done}/${data.total} done", "${data.done}/${data.total} feitas") + if (data.streak > 0) " · 🔥 ${data.streak}" else "",
-                        style = TextStyle(fontSize = 20.sp, fontWeight = FontWeight.Bold, color = GlanceTheme.colors.primary),
-                    )
-                    Spacer(GlanceModifier.height(4.dp))
-                    if (data.next.isEmpty()) {
-                        Text(tr("All done today 🎉", "Tudo feito hoje 🎉"), style = TextStyle(color = GlanceTheme.colors.onSurface))
-                    } else {
-                        data.next.forEach { Text("• $it", maxLines = 1, style = TextStyle(fontSize = 13.sp, color = GlanceTheme.colors.onSurface)) }
+                    Spacer(GlanceModifier.height(6.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Image(
+                            provider = ImageProvider(ringsBitmap(data.rings, colors)),
+                            contentDescription = tr("${data.done} of ${data.total} done", "${data.done} de ${data.total} feitas"),
+                            modifier = GlanceModifier.size(64.dp),
+                        )
+                        Spacer(GlanceModifier.width(12.dp))
+                        Column {
+                            Text(
+                                tr("${data.done}/${data.total} done", "${data.done}/${data.total} feitas") + if (data.streak > 0) tr(" · ${data.streak}-day streak", if (data.streak == 1) " · 1 dia seguido" else " · ${data.streak} dias seguidos") else "",
+                                style = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.Bold, color = GlanceTheme.colors.onSurface),
+                            )
+                            if (data.next.isEmpty()) {
+                                Text(tr("All done today!", "Tudo feito hoje!"), style = TextStyle(color = GlanceTheme.colors.primary))
+                            } else {
+                                data.next.forEach { Text("• $it", maxLines = 1, style = TextStyle(fontSize = 13.sp, color = GlanceTheme.colors.onSurfaceVariant)) }
+                            }
+                        }
                     }
                 }
             }
@@ -97,14 +156,26 @@ class TodayWidget : GlanceAppWidget() {
         val progress = ep.daily().progress(today).first()
         val doneFlags = tasks.map { it.isDone(progress[it.id] ?: TaskProgress()) }
         val done = doneFlags.count { it }
+        fun ratio(pick: (com.focusfit.app.domain.TaskDef) -> Boolean): Float {
+            val idx = tasks.indices.filter { pick(tasks[it]) }
+            return if (idx.isEmpty()) 0f else idx.count { doneFlags[it] } / idx.size.toFloat()
+        }
+        val water = tasks.firstOrNull { it.id == "water" }
+        val waterTarget = (water?.kind as? com.focusfit.app.domain.TaskKind.Counter)?.target ?: 0
+        val rings = listOf(
+            ratio { it.id.startsWith("session_") || it.kind is com.focusfit.app.domain.TaskKind.Steps },
+            if (waterTarget == 0) 0f else (progress["water"]?.value ?: 0) / waterTarget.toFloat(),
+            ratio { !it.id.startsWith("session_") && it.kind == com.focusfit.app.domain.TaskKind.Check },
+        )
         val ratios = ep.daily().ratiosSince(today.minusDays(120)).first() +
             (today to if (tasks.isEmpty()) 0.0 else done.toDouble() / tasks.size)
         return WidgetData(
             done = done,
             total = tasks.size,
-            streak = Streaks.current(ratios, today),
-            next = tasks.filterIndexed { i, _ -> !doneFlags[i] }.take(MAX_ITEMS).map { "${it.emoji} ${it.title}" },
+            streak = Streaks.current(ratios, today, Streaks.SHIELDS_PER_WEEK),
+            next = tasks.filterIndexed { i, _ -> !doneFlags[i] }.take(MAX_ITEMS).map { it.title },
             onboarded = true,
+            rings = rings,
         )
     }
 

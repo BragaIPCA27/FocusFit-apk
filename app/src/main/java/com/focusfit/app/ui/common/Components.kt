@@ -1,5 +1,5 @@
 package com.focusfit.app.ui.common
-
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -64,8 +64,10 @@ fun IconBadge(
         contentColor = content,
     ) {
         Box(contentAlignment = Alignment.Center) {
+            // App emojis (sports, sessions, suggestions) become icons; only the user's own stay emoji.
+            val resolved = icon ?: emoji?.let(::emojiIcon)
             when {
-                icon != null -> androidx.compose.material3.Icon(icon, contentDescription = null, modifier = Modifier.size(22.dp))
+                resolved != null -> androidx.compose.material3.Icon(resolved, contentDescription = null, modifier = Modifier.size(22.dp))
                 emoji != null -> Text(emoji, style = MaterialTheme.typography.titleMedium)
             }
         }
@@ -127,4 +129,86 @@ fun Bullet(icon: androidx.compose.ui.graphics.vector.ImageVector, text: String, 
 fun IconLabel(icon: androidx.compose.ui.graphics.vector.ImageVector, text: String) {
     androidx.compose.material3.Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
     Text(text, Modifier.padding(start = 6.dp))
+}
+
+/**
+ * The big card at the top of each tab: a small upper-case [eyebrow], a large [title] and the
+ * tab's key numbers, on a white (dark: near-black) card with a soft green wash at the top.
+ */
+@Composable
+fun HeroCard(
+    eyebrow: String,
+    title: String,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    centered: Boolean = false,
+    content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    Card(
+        modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.extraLarge,
+        colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = scheme.surfaceContainer),
+    ) {
+        Column(
+            Modifier.fillMaxWidth()
+                .background(
+                    androidx.compose.ui.graphics.Brush.verticalGradient(
+                        listOf(scheme.primaryContainer.copy(alpha = 0.6f), androidx.compose.ui.graphics.Color.Transparent),
+                    ),
+                )
+                .padding(20.dp),
+            horizontalAlignment = if (centered) Alignment.CenterHorizontally else Alignment.Start,
+        ) {
+            Text(
+                eyebrow.uppercase(),
+                style = MaterialTheme.typography.labelLarge,
+                color = scheme.onSurfaceVariant,
+                letterSpacing = androidx.compose.ui.unit.TextUnit(1f, androidx.compose.ui.unit.TextUnitType.Sp),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Text(title, style = MaterialTheme.typography.displaySmall, modifier = Modifier.fillMaxWidth())
+            subtitle?.let {
+                Text(it, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, modifier = Modifier.fillMaxWidth())
+            }
+            content()
+        }
+    }
+}
+
+/** A tile with a big number over a small label, for grids of key figures. */
+@Composable
+fun StatTile(value: String, label: String, modifier: Modifier = Modifier, accent: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurface) {
+    androidx.compose.material3.Surface(
+        modifier = modifier,
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.7f),
+    ) {
+        Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
+            Text(value, style = MaterialTheme.typography.headlineSmall, color = accent)
+            Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+/** A row of [StatTile]s sharing the width equally. */
+@Composable
+fun StatRow(vararg tiles: Pair<String, String>, modifier: Modifier = Modifier) {
+    androidx.compose.foundation.layout.Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        tiles.forEach { (v, l) -> StatTile(v, l, Modifier.weight(1f)) }
+    }
+}
+
+/** An app emoji shown as its Material icon (or as text when it has none), followed by [text]. */
+@Composable
+fun EmojiLabel(emoji: String, text: String, modifier: Modifier = Modifier, style: androidx.compose.ui.text.TextStyle = MaterialTheme.typography.bodyLarge) {
+    androidx.compose.foundation.layout.Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        val icon = emojiIcon(emoji)
+        if (icon != null) {
+            androidx.compose.material3.Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+        } else {
+            Text(emoji, style = style)
+        }
+        Text(text, style = style, modifier = Modifier.padding(start = 10.dp))
+    }
 }

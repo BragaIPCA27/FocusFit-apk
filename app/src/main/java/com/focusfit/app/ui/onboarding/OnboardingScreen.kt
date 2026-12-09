@@ -1,7 +1,7 @@
 @file:OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 
 package com.focusfit.app.ui.onboarding
-
+import com.focusfit.app.ui.common.IconBadge
 import com.focusfit.app.domain.tr
 import androidx.compose.material.icons.outlined.Schedule
 import com.focusfit.app.ui.common.IconLabel
@@ -149,7 +149,7 @@ private fun SportsStep(s: OnboardingState, vm: OnboardingViewModel) {
     s.activities.forEachIndexed { i, a ->
         InfoCard {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(a.emoji, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(end = 8.dp))
+                IconBadge(icon = null, emoji = a.emoji, modifier = Modifier.padding(end = 8.dp))
                 OutlinedTextField(
                     value = a.name,
                     onValueChange = { v -> vm.updateActivity(i) { it.copy(name = v) } },
@@ -255,7 +255,7 @@ private fun SummaryStep(s: OnboardingState) {
         WeekPlanner.plan(p).forEach { day ->
             Row {
                 Text(day.day.short(), modifier = Modifier.width(48.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(day.sessions.joinToString(" + ") { "${it.emoji} ${it.title}" })
+                Text(day.sessions.joinToString(" + ") { it.title })
             }
         }
     }

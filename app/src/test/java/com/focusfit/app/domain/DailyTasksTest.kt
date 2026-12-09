@@ -70,6 +70,28 @@ class DailyTasksTest {
         assertEquals(0, Streaks.current(emptyMap(), today))
     }
 
+    @Test fun `a shield bridges one missed day per week`() {
+        val today = LocalDate.of(2026, 11, 18) // Wednesday
+        val ratios = mapOf(
+            today.minusDays(1) to 1.0,   // Tue
+            today.minusDays(2) to 0.85,  // Mon
+            today.minusDays(3) to 0.5,   // Sun (missed, last week)
+            today.minusDays(4) to 1.0,   // Sat
+            today.minusDays(5) to 0.0,   // Fri (missed, same week as Sunday)
+            today.minusDays(6) to 1.0,   // Thu
+        )
+        val s = Streaks.streak(ratios, today, shieldsPerWeek = 1)
+        assertEquals(3, s.days) // Tue, Mon, Sat; Sunday protected; Friday would need a 2nd shield that week
+        assertEquals(setOf(today.minusDays(3)), s.protectedDays)
+        assertEquals(2, Streaks.current(ratios, today)) // no shields by default
+    }
+
+    @Test fun `a shield never bridges two missed days in a row`() {
+        val today = LocalDate.of(2026, 11, 18)
+        val ratios = mapOf(today.minusDays(1) to 0.0, today.minusDays(2) to 0.0, today.minusDays(3) to 1.0)
+        assertEquals(0, Streaks.current(ratios, today, shieldsPerWeek = 1))
+    }
+
     @Test fun `week score averages monday to today`() {
         val wednesday = LocalDate.of(2026, 11, 18)
         val ratios = mapOf(monday to 1.0, monday.plusDays(1) to 0.5) // Wednesday missing = 0

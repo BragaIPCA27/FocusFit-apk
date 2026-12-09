@@ -14,6 +14,9 @@ import com.focusfit.app.domain.ReminderCategory
 import com.focusfit.app.domain.ReminderPlanner
 import com.focusfit.app.domain.TaskProgress
 import com.focusfit.app.domain.isDone
+import com.focusfit.app.domain.Streaks
+import com.focusfit.app.domain.tr
+import kotlin.math.roundToInt
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.first
 import java.time.LocalDate
@@ -68,6 +71,28 @@ class ReminderScheduler @Inject constructor(
         val def = DailyTaskGenerator.tasksFor(profile, today, daily.customTasks.first()).firstOrNull { it.id == taskId }
             ?: return true // no longer on today's list
         return def.isDone(daily.progress(today).first()[taskId])
+    }
+
+    /**
+     * Title and text for the Sunday review, from this week's real results:
+     * the week's score, the number of good days (80%+) and the best day.
+     */
+    suspend fun weeklySummary(today: LocalDate = LocalDate.now()): Pair<String, String> {
+        val monday = today.with(java.time.DayOfWeek.MONDAY)
+        val ratios = daily.ratiosSince(monday).first().filterKeys { !it.isAfter(today) }
+        val score = (Streaks.weekScore(ratios, today) * 100).roundToInt()
+        val good = ratios.values.count { it >= Streaks.GOOD_DAY }
+        val best = ratios.maxByOrNull { it.value }
+        val bestText = best?.takeIf { it.value > 0 }?.let { (d, r) ->
+            val day = d.dayOfWeek.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.getDefault())
+            tr("Best day: $day (${(r * 100).roundToInt()}%). ", "Melhor dia: $day (${(r * 100).roundToInt()}%). ")
+        }.orEmpty()
+        val title = tr("Your week: $score%", "A tua semana: $score%")
+        val text = bestText + tr(
+            "$good good ${if (good == 1) "day" else "days"} this week. Have a look at next week in Plan.",
+            "$good ${if (good == 1) "dia cumprido" else "dias cumpridos"} esta semana. Espreita a próxima semana no Plano.",
+        )
+        return title to text
     }
 
     suspend fun markDone(taskId: String) =

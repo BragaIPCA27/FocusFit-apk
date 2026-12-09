@@ -1,5 +1,12 @@
 package com.focusfit.app.ui.profile
 
+import com.focusfit.app.ui.common.HeroCard
+import com.focusfit.app.ui.common.StatRow
+import com.focusfit.app.ui.common.StatPill
+import com.focusfit.app.ui.common.emojiIcon
+import androidx.compose.material.icons.outlined.EmojiEvents
+import androidx.compose.foundation.layout.FlowRow
+import com.focusfit.app.ui.common.EmojiLabel
 import com.focusfit.app.domain.tr
 import com.focusfit.app.ui.common.SectionTitle
 import androidx.compose.foundation.clickable
@@ -80,20 +87,50 @@ fun ProfileScreen(
     }
 
     LazyColumn(contentPadding = PaddingValues(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        item { ScreenTitle(tr("Profile", "Perfil")) }
+        item {
+            HeroCard(
+                tr("Profile", "Perfil"),
+                tr("You", "Tu"),
+                Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp),
+                subtitle = tr("${p.sex.name.lowercase().replaceFirstChar { it.uppercase() }}, ${p.age} · ${p.heightCm.toInt()} cm", "${if (p.sex.name == "MALE") "Homem" else "Mulher"}, ${p.age} · ${p.heightCm.toInt()} cm"),
+            ) {
+                StatRow(
+                    "${p.weightKg}" to tr("kg now", "kg agora"),
+                    "${p.targetWeightKg}" to tr("kg goal", "kg objetivo"),
+                    "${t.bmi}" to tr("BMI", "IMC"),
+                    modifier = Modifier.padding(top = 14.dp),
+                )
+                StatRow(
+                    "${t.kcalAverage}" to tr("kcal / day", "kcal / dia"),
+                    "${t.proteinG} g" to tr("protein", "proteína"),
+                    "${t.waterMl / 1000.0} L" to tr("water", "água"),
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+                if (p.activities.isNotEmpty()) {
+                    FlowRow(
+                        Modifier.padding(top = 12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        p.activities.forEach { a ->
+                            StatPill(
+                                emojiIcon(a.emoji) ?: Icons.Outlined.EmojiEvents,
+                                "${a.name} · ${a.days.sorted().joinToString(" ") { it.getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.getDefault()).trimEnd('.').take(3) }}",
+                            )
+                        }
+                    }
+                }
+            }
+        }
         item {
             InfoCard(Modifier.padding(horizontal = 16.dp)) {
-                SectionTitle(Icons.Outlined.Face, tr("You", "Tu"))
-                Text(tr("${p.sex.name.lowercase().replaceFirstChar { it.uppercase() }}, ${p.age} · ${p.heightCm.toInt()} cm · ${p.weightKg} kg", "${if (p.sex.name == "MALE") "Homem" else "Mulher"}, ${p.age} · ${p.heightCm.toInt()} cm · ${p.weightKg} kg"))
+                SectionTitle(Icons.Outlined.Face, tr("Goal & food", "Objetivo e alimentação"))
                 Text(tr("Goal: ${p.goal.name.lowercase()} → ${p.targetWeightKg} kg (${p.pace.kgPerWeek} kg/week)", "Objetivo: ${when (p.goal.name) { "LOSE" -> "perder"; "GAIN" -> "ganhar"; else -> "manter" }} → ${p.targetWeightKg} kg (${p.pace.kgPerWeek} kg/semana)"))
                 Text(
                     tr("Food: ${p.dietStyle.label}", "Alimentação: ${p.dietStyle.label}") +
                         if (p.foodExcludes.isNotEmpty()) tr(" · avoids ${p.foodExcludes.joinToString { it.label.lowercase() }}", " · evita ${p.foodExcludes.joinToString { it.label.lowercase() }}") else "",
                 )
                 if (!p.targetOverrides.isEmpty) Text(tr("Custom targets in use", "Objetivos personalizados em uso"), color = MaterialTheme.colorScheme.primary)
-                p.activities.forEach { a ->
-                    Text("${a.emoji} ${a.name}: ${a.days.sorted().joinToString { it.name.take(3).lowercase() }}")
-                }
             }
         }
         item {
