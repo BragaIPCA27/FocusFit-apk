@@ -51,6 +51,9 @@ interface DailyDao {
     @Query("SELECT * FROM task_log WHERE taskId = :taskId AND date >= :from AND date <= :to")
     suspend fun logsFor(taskId: String, from: String, to: String): List<TaskLogEntity>
 
+    @Query("SELECT * FROM task_log WHERE taskId = :taskId AND date >= :from AND date <= :to")
+    fun observeLogsFor(taskId: String, from: String, to: String): Flow<List<TaskLogEntity>>
+
     @Query("SELECT * FROM task_log WHERE taskId LIKE 'session_%' AND checked = 1 AND date >= :from AND date <= :to")
     suspend fun sessionChecks(from: String, to: String): List<TaskLogEntity>
 

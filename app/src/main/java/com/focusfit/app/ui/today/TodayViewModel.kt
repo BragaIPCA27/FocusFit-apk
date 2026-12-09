@@ -22,6 +22,7 @@ import com.focusfit.app.domain.TaskKind
 import com.focusfit.app.domain.TaskProgress
 import com.focusfit.app.domain.WeekPlanner
 import com.focusfit.app.domain.isDone
+import com.focusfit.app.ui.common.WeekDot
 import com.focusfit.app.domain.model.WorkMode
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -52,9 +53,29 @@ data class TodayUiState(
     val streak: Int,
     val weekScore: Double,
     val stepsLive: Boolean = false,
+    /** Mon–Sun of this week with each day's completion (null = future / nothing logged). */
+    val week: List<WeekDot> = emptyList(),
+    /** Last 7 days, oldest first, today last. */
+    val waterWeek: List<Int> = emptyList(),
+    val stepsWeek: List<Int> = emptyList(),
 ) {
     val doneCount: Int get() = items.count { it.done }
     val progress: Float get() = if (items.isEmpty()) 0f else doneCount / items.size.toFloat()
+
+    private val moveItems get() = items.filter { it.def.id.startsWith("session_") || it.def.kind is TaskKind.Steps }
+    private val habitItems get() = items.filter { !it.def.id.startsWith("session_") && it.def.kind == TaskKind.Check }
+
+    /** Training ring: today's sessions plus the steps to-do. */
+    val moveDone: Int get() = moveItems.count { it.done }
+    val moveTotal: Int get() = moveItems.size
+
+    /** Water ring: ml drunk vs today's target. */
+    val waterMl: Int get() = items.firstOrNull { it.def.id == "water" }?.progress?.value ?: 0
+    val waterTarget: Int get() = (items.firstOrNull { it.def.id == "water" }?.def?.kind as? TaskKind.Counter)?.target ?: 0
+
+    /** Habits ring: every other tick-off to-do (reading, protein, sleep, your own). */
+    val habitsDone: Int get() = habitItems.count { it.done }
+    val habitsTotal: Int get() = habitItems.size
 }
 
 /** How a new custom to-do repeats. */
@@ -88,12 +109,17 @@ class TodayViewModel @Inject constructor(
     }
 
     val state: StateFlow<TodayUiState?> = today.flatMapLatest { date ->
+        val history = combine(
+            daily.history("water", date.minusDays(6), date),
+            daily.history("steps", date.minusDays(6), date),
+        ) { w, st -> w to st }
         combine(
             inputs,
             daily.customTasks,
             daily.progress(date),
             daily.ratiosSince(date.minusDays(STREAK_LOOKBACK_DAYS)),
-        ) { (profile, stepGoal, bedTime, live), custom, progress, ratios ->
+            history,
+        ) { (profile, stepGoal, bedTime, live), custom, progress, ratios, (waterLog, stepsLog) ->
             val defs = DailyTaskGenerator.tasksFor(profile, date, custom, stepGoal, bedTime)
             val items = defs.map { d ->
                 val p = progress[d.id] ?: TaskProgress()
@@ -119,6 +145,12 @@ class TodayViewModel @Inject constructor(
                 streak = Streaks.current(allRatios, date),
                 weekScore = Streaks.weekScore(allRatios, date),
                 stepsLive = live,
+                week = (0L..6L).map { i ->
+                    val d = date.with(DayOfWeek.MONDAY).plusDays(i)
+                    WeekDot(d, if (d.isAfter(date)) null else allRatios[d], d == date)
+                },
+                waterWeek = (6L downTo 0L).map { waterLog[date.minusDays(it)] ?: 0 },
+                stepsWeek = (6L downTo 0L).map { stepsLog[date.minusDays(it)] ?: 0 },
             )
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)

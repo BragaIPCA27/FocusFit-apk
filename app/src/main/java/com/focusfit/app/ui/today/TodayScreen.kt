@@ -1,6 +1,19 @@
 @file:OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 
 package com.focusfit.app.ui.today
+
+import com.focusfit.app.ui.common.ActivityRings
+import com.focusfit.app.ui.common.Ring
+import com.focusfit.app.ui.common.RingLegend
+import com.focusfit.app.ui.common.ringPalette
+import com.focusfit.app.ui.common.MiniBars
+import com.focusfit.app.ui.common.WeekStrip
+import com.focusfit.app.ui.common.strongButtonColors
+import com.focusfit.app.ui.common.InfoCard
+import com.focusfit.app.domain.Streaks
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.sp
+import androidx.compose.material.icons.outlined.TaskAlt
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.foundation.background
 import androidx.compose.ui.graphics.Brush
@@ -127,6 +140,7 @@ fun TodayScreen(onStartRoutine: (String) -> Unit, vm: TodayViewModel = hiltViewM
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             item { Header(s) }
+            item(key = "week") { WeekCard(s) }
             if (!canNotify && !promptDismissed) item(key = "notifications") {
                 NotificationPrompt(onAllow = allowNotifications, onNotNow = vm::dismissNotificationPrompt)
             }
@@ -149,8 +163,8 @@ fun TodayScreen(onStartRoutine: (String) -> Unit, vm: TodayViewModel = hiltViewM
             items(s.items.sortedBy { it.done }, key = { it.def.id }) { item ->
                 Box(Modifier.animateItem()) {
                 when (val kind = item.def.kind) {
-                    is TaskKind.Counter -> CounterCard(item, kind, onChange = { vm.changeCounter(item, it) })
-                    is TaskKind.Steps -> StepsCard(item, kind, live = s.stepsLive, onToggle = { vm.toggle(item) })
+                    is TaskKind.Counter -> CounterCard(item, kind, s.waterWeek, onChange = { vm.changeCounter(item, it) })
+                    is TaskKind.Steps -> StepsCard(item, kind, s.stepsWeek, live = s.stepsLive, onToggle = { vm.toggle(item) })
                     TaskKind.Check -> CheckCard(
                         item,
                         onToggle = { vm.toggle(item) },
@@ -164,6 +178,8 @@ fun TodayScreen(onStartRoutine: (String) -> Unit, vm: TodayViewModel = hiltViewM
         FloatingActionButton(
             onClick = { adding = true },
             modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
+            containerColor = MaterialTheme.colorScheme.inverseSurface,
+            contentColor = MaterialTheme.colorScheme.inverseOnSurface,
         ) { Icon(Icons.Outlined.Add, contentDescription = tr("Add a to-do", "Adicionar uma tarefa")) }
         if (celebrating) Confetti(onFinished = { celebrating = false })
     }
@@ -178,50 +194,73 @@ fun TodayScreen(onStartRoutine: (String) -> Unit, vm: TodayViewModel = hiltViewM
 
 @Composable
 private fun Header(s: TodayUiState) {
-    val progress by animateFloatAsState(s.progress, animationSpec = tween(600), label = "day progress")
     val scheme = MaterialTheme.colorScheme
-    // A soft green "hero" card: the day at a glance, set apart from the list below.
-    Box(
-        Modifier.fillMaxWidth().padding(bottom = 8.dp)
-            .clip(MaterialTheme.shapes.extraLarge)
-            .background(Brush.linearGradient(listOf(scheme.primaryContainer, scheme.secondaryContainer)))
-            .padding(horizontal = 20.dp, vertical = 18.dp),
+    val rp = ringPalette()
+    fun ratio(done: Int, total: Int) = if (total == 0) 0f else done / total.toFloat()
+    // White "hero" card with a soft green wash at the top: the day at a glance in three rings.
+    Card(
+        Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.extraLarge,
+        colors = CardDefaults.cardColors(containerColor = scheme.surfaceContainer),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(s.dateLabel, style = MaterialTheme.typography.labelLarge, color = scheme.onPrimaryContainer.copy(alpha = 0.75f))
-                Text(tr("Today", "Hoje"), style = MaterialTheme.typography.headlineLarge, color = scheme.onPrimaryContainer)
-                Text(s.dayLabel, style = MaterialTheme.typography.bodyMedium, color = scheme.onPrimaryContainer.copy(alpha = 0.75f))
-                FlowRow(
-                    Modifier.padding(top = 10.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
+        Box(
+            Modifier.fillMaxWidth()
+                .background(Brush.verticalGradient(listOf(scheme.primaryContainer.copy(alpha = 0.6f), Color.Transparent)))
+                .padding(horizontal = 20.dp, vertical = 18.dp),
+        ) {
+            Column {
+                Text(
+                    s.dateLabel.uppercase(),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = scheme.onSurfaceVariant,
+                    letterSpacing = 1.sp,
+                )
+                Text(tr("Today", "Hoje"), style = MaterialTheme.typography.displaySmall)
+                Text(s.dayLabel, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
+                Row(
+                    Modifier.padding(top = 18.dp, bottom = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(22.dp),
                 ) {
-                    val pill = scheme.surface.copy(alpha = 0.6f)
+                    ActivityRings(
+                        listOf(
+                            Ring(ratio(s.moveDone, s.moveTotal), rp.move),
+                            Ring(ratio(s.waterMl, s.waterTarget), rp.water),
+                            Ring(ratio(s.habitsDone, s.habitsTotal), rp.habits),
+                        ),
+                        size = 132.dp,
+                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        RingLegend(tr("Training", "Treino"), "${s.moveDone}/${s.moveTotal}", rp.move)
+                        RingLegend(tr("Water", "Água"), "${s.waterMl.liters()}/${s.waterTarget.liters()} L", rp.water)
+                        RingLegend(tr("Habits", "Hábitos"), "${s.habitsDone}/${s.habitsTotal}", rp.habits)
+                    }
+                }
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    StatPill(Icons.Outlined.TaskAlt, tr("${s.doneCount}/${s.items.size} done", "${s.doneCount}/${s.items.size} feitas"))
                     StatPill(
                         Icons.Outlined.LocalFireDepartment,
                         if (s.streak > 0) tr("${s.streak}-day streak", "${s.streak} dias seguidos") else tr("Finish 80% to start a streak", "Cumpre 80% para começar uma sequência"),
-                        container = pill,
                     )
-                    StatPill(Icons.Outlined.CalendarMonth, tr("Week ${(s.weekScore * 100).roundToInt()}%", "Semana ${(s.weekScore * 100).roundToInt()}%"), container = pill)
-                }
-            }
-            Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(start = 12.dp)) {
-                CircularProgressIndicator(
-                    progress = { progress },
-                    modifier = Modifier.size(84.dp),
-                    strokeWidth = 8.dp,
-                    strokeCap = StrokeCap.Round,
-                    color = scheme.primary,
-                    trackColor = scheme.surface.copy(alpha = 0.6f),
-                    gapSize = 0.dp,
-                )
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("${s.doneCount}/${s.items.size}", style = MaterialTheme.typography.titleLarge, color = scheme.onPrimaryContainer)
-                    Text(tr("done", "feitas"), style = MaterialTheme.typography.labelSmall, color = scheme.onPrimaryContainer.copy(alpha = 0.75f))
                 }
             }
         }
+    }
+}
+
+/** "My week": Mon–Sun circles, ticked on days where 80% got done. */
+@Composable
+private fun WeekCard(s: TodayUiState) {
+    InfoCard {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(tr("My week", "A minha semana"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            Text(
+                "${(s.weekScore * 100).roundToInt()}%",
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        }
+        WeekStrip(s.week, Streaks.GOOD_DAY, Modifier.padding(top = 10.dp))
     }
 }
 
@@ -320,7 +359,7 @@ private fun CheckCard(item: TodayItem, onToggle: () -> Unit, onDelete: (() -> Un
 }
 
 @Composable
-private fun CounterCard(item: TodayItem, kind: TaskKind.Counter, onChange: (Int) -> Unit) {
+private fun CounterCard(item: TodayItem, kind: TaskKind.Counter, week: List<Int>, onChange: (Int) -> Unit) {
     val value = item.progress.value
     val progress by animateFloatAsState((value.toFloat() / kind.target).coerceAtMost(1f), label = "water")
     Card(Modifier.fillMaxWidth(), colors = doneColors(item.done)) {
@@ -345,12 +384,28 @@ private fun CounterCard(item: TodayItem, kind: TaskKind.Counter, onChange: (Int)
             LinearProgressIndicator(
                 progress = { progress },
                 modifier = Modifier.fillMaxWidth().padding(start = 52.dp, top = 8.dp, bottom = 4.dp),
-                color = MaterialTheme.colorScheme.tertiary,
+                color = ringPalette().water,
                 strokeCap = StrokeCap.Round,
                 gapSize = 0.dp,
                 drawStopIndicator = {},
             )
+            WeekBars(week, ringPalette().water, goal = kind.target, unit = tr("ml of water", "ml de água"))
         }
+    }
+}
+
+/** Last-7-days bars under a card, today highlighted, with a small caption. */
+@Composable
+private fun WeekBars(values: List<Int>, color: Color, goal: Int?, unit: String) {
+    if (values.count { it > 0 } < 2) return // one lonely bar says nothing yet
+    Column(Modifier.padding(start = 52.dp, top = 10.dp, bottom = 2.dp)) {
+        MiniBars(values, color, goal = goal, description = tr("Last 7 days: ${values.joinToString()} $unit", "Últimos 7 dias: ${values.joinToString()} $unit"))
+        Text(
+            tr("Last 7 days", "Últimos 7 dias"),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 4.dp),
+        )
     }
 }
 
@@ -378,10 +433,7 @@ private fun SuggestionBanner(s: Suggestion, onAction: () -> Unit, onDismiss: () 
                     Button(
                         onClick = onAction,
                         modifier = Modifier.padding(top = 10.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.tertiary,
-                            contentColor = MaterialTheme.colorScheme.onTertiary,
-                        ),
+                        colors = strongButtonColors(),
                     ) { Text(label) }
                 }
             }
@@ -391,7 +443,7 @@ private fun SuggestionBanner(s: Suggestion, onAction: () -> Unit, onDismiss: () 
 }
 
 @Composable
-private fun StepsCard(item: TodayItem, kind: TaskKind.Steps, live: Boolean, onToggle: () -> Unit) {
+private fun StepsCard(item: TodayItem, kind: TaskKind.Steps, week: List<Int>, live: Boolean, onToggle: () -> Unit) {
     val progress by animateFloatAsState((item.progress.value.toFloat() / kind.target).coerceAtMost(1f), label = "steps")
     Card(
         Modifier.fillMaxWidth().clip(CardDefaults.shape)
@@ -415,11 +467,13 @@ private fun StepsCard(item: TodayItem, kind: TaskKind.Steps, live: Boolean, onTo
                 LinearProgressIndicator(
                     progress = { progress },
                     modifier = Modifier.fillMaxWidth().padding(start = 52.dp, top = 8.dp, bottom = 4.dp),
+                    color = ringPalette().move,
                     strokeCap = StrokeCap.Round,
                     gapSize = 0.dp,
                     drawStopIndicator = {},
                 )
             }
+            WeekBars(week, ringPalette().move, goal = kind.target, unit = tr("steps", "passos"))
         }
     }
 }

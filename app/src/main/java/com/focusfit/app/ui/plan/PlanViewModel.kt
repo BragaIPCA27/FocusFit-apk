@@ -4,6 +4,8 @@ import com.focusfit.app.domain.tr
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.focusfit.app.data.LibraryRepository
+import com.focusfit.app.data.DailyRepository
+import kotlinx.coroutines.flow.first
 import com.focusfit.app.data.PlanRepository
 import com.focusfit.app.data.ProfileRepository
 import com.focusfit.app.domain.DayPlan
@@ -30,6 +32,11 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import javax.inject.Inject
+
+/** Training sessions ticked off this week vs planned (rest days excluded). */
+data class WeekTraining(val done: Int = 0, val planned: Int = 0) {
+    val ratio: Float get() = if (planned == 0) 0f else (done.toFloat() / planned).coerceAtMost(1f)
+}
 
 data class MealSlot(val type: String, val label: String, val meal: MealIdea?, val options: Int)
 
@@ -68,7 +75,27 @@ class PlanViewModel @Inject constructor(
     private val profileRepo: ProfileRepository,
     private val plans: PlanRepository,
     private val library: LibraryRepository,
+    private val daily: DailyRepository,
 ) : ViewModel() {
+
+    private val _training = MutableStateFlow(WeekTraining())
+    val training: StateFlow<WeekTraining> = _training
+
+    /** Re-counted when the Plan screen resumes, so sessions finished elsewhere show up. */
+    fun refreshTraining() = viewModelScope.launch {
+        val profile = profileRepo.profile.first()
+        val checks = daily.sessionChecks(monday, monday.plusDays(6))
+        var planned = 0
+        var done = 0
+        WeekPlanner.weekOf(profile, monday).forEach { day ->
+            val date = day.date ?: return@forEach
+            day.sessions.filter { it.type != SessionType.REST }.forEach { s ->
+                planned++
+                if (s.taskId in checks[date].orEmpty()) done++
+            }
+        }
+        _training.value = WeekTraining(done, planned)
+    }
 
     private val today = LocalDate.now()
     private val monday = today.with(DayOfWeek.MONDAY)

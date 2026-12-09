@@ -1,5 +1,24 @@
 package com.focusfit.app.ui.plan
-
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.sp
+import kotlin.math.roundToInt
+import androidx.compose.material.icons.outlined.SelfImprovement
+import androidx.compose.material.icons.outlined.SportsMma
+import androidx.compose.material.icons.outlined.AccessibilityNew
+import androidx.compose.material.icons.outlined.Bolt
+import com.focusfit.app.ui.common.GaugeArc
+import com.focusfit.app.ui.common.ringPalette
+import com.focusfit.app.ui.common.strongButtonColors
 import com.focusfit.app.domain.tr
 import androidx.compose.material.icons.outlined.VideoLibrary
 import androidx.compose.material.icons.outlined.PlayArrow
@@ -82,8 +101,14 @@ fun PlanScreen(onStartRoutine: (String) -> Unit, onExercises: () -> Unit, vm: Pl
 private fun TrainingTab(state: PlanUiState, vm: PlanViewModel, onStartRoutine: (String) -> Unit, onExercises: () -> Unit) {
     var addingTo by remember { mutableStateOf<LocalDate?>(null) }
     var moving by remember { mutableStateOf<Pair<LocalDate, PlannedSession>?>(null) }
+    val training by vm.training.collectAsStateWithLifecycle()
+    LifecycleResumeEffect(Unit) {
+        vm.refreshTraining()
+        onPauseOrDispose { }
+    }
 
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        item(key = "hero") { TrainingHero(training, state.todayPlan, onStartRoutine, onExercises) }
         item {
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                 listOf(tr("This week", "Esta semana"), tr("Next week", "Próxima semana")).forEachIndexed { i, label ->
@@ -158,7 +183,8 @@ private fun TrainingTab(state: PlanUiState, vm: PlanViewModel, onStartRoutine: (
         items(ROUTINES, key = { it.first }) { (id, name, desc) ->
             val ls = state.levels[id]
             InfoCard {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    RoutineArt(id)
                     Column(Modifier.weight(1f)) {
                         Text(name, style = MaterialTheme.typography.titleSmall)
                         Text(desc, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -172,7 +198,14 @@ private fun TrainingTab(state: PlanUiState, vm: PlanViewModel, onStartRoutine: (
                             color = MaterialTheme.colorScheme.primary,
                         )
                     }
-                    FilledTonalButton(onClick = { onStartRoutine(id) }) { IconLabel(Icons.Outlined.PlayArrow, tr("Start", "Começar")) }
+                    FilledIconButton(
+                        onClick = { onStartRoutine(id) },
+                        colors = IconButtonDefaults.filledIconButtonColors(
+                            containerColor = MaterialTheme.colorScheme.inverseSurface,
+                            contentColor = MaterialTheme.colorScheme.inverseOnSurface,
+                        ),
+                        modifier = Modifier.size(48.dp),
+                    ) { Icon(Icons.Outlined.PlayArrow, contentDescription = tr("Start $name", "Começar $name")) }
                 }
             }
         }
@@ -318,6 +351,87 @@ private fun NutritionTab(state: PlanUiState, vm: PlanViewModel) {
             }
         }
     }
+}
+
+/** Top of the Training tab: this week's sessions as a big gauge, today's session and the main actions. */
+@Composable
+private fun TrainingHero(t: WeekTraining, today: com.focusfit.app.domain.DayPlan, onStartRoutine: (String) -> Unit, onExercises: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val next = today.sessions.firstOrNull { it.type != SessionType.REST }
+    Card(
+        Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.extraLarge,
+        colors = CardDefaults.cardColors(containerColor = scheme.surfaceContainer),
+    ) {
+        Column(
+            Modifier.fillMaxWidth()
+                .background(Brush.verticalGradient(listOf(scheme.primaryContainer.copy(alpha = 0.6f), Color.Transparent)))
+                .padding(20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                tr("THIS WEEK", "ESTA SEMANA"),
+                style = MaterialTheme.typography.labelLarge,
+                color = scheme.onSurfaceVariant,
+                letterSpacing = 1.sp,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Text(tr("Training", "Treino"), style = MaterialTheme.typography.displaySmall, modifier = Modifier.fillMaxWidth())
+            GaugeArc(t.ratio, Modifier.padding(top = 12.dp)) {
+                Text("${(t.ratio * 100).roundToInt()}%", style = MaterialTheme.typography.displayMedium)
+                Text(
+                    when {
+                        t.planned == 0 -> tr("Free week", "Semana livre")
+                        t.done >= t.planned -> tr("Week done!", "Semana feita!")
+                        t.ratio >= 0.5f -> tr("On track", "No bom caminho")
+                        else -> tr("Let's go", "Vamos a isso")
+                    },
+                    style = MaterialTheme.typography.titleMedium,
+                    color = scheme.primary,
+                )
+                Text(
+                    tr("${t.done} of ${t.planned} sessions", "${t.done} de ${t.planned} sessões"),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = scheme.onSurfaceVariant,
+                )
+            }
+            Text(
+                next?.let { tr("Today: ", "Hoje: ") + "${it.emoji} ${it.title}" + (it.time?.let { tm -> " · $tm" } ?: "") }
+                    ?: tr("Today: rest day", "Hoje: dia de descanso"),
+                style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier.padding(top = 4.dp, bottom = 14.dp),
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedButton(onClick = onExercises, modifier = Modifier.weight(1f).height(52.dp)) {
+                    IconLabel(Icons.Outlined.VideoLibrary, tr("Exercises", "Exercícios"))
+                }
+                val routine = next?.routineId
+                Button(
+                    onClick = { onStartRoutine(routine ?: "quick_core") },
+                    modifier = Modifier.weight(1f).height(52.dp),
+                    colors = strongButtonColors(),
+                ) { IconLabel(Icons.Outlined.PlayArrow, if (routine != null) tr("Start", "Começar") else tr("Quick Core", "Core Rápido")) }
+            }
+        }
+    }
+}
+
+/** A small gradient tile with an icon, standing in for a photo on each home routine. */
+@Composable
+private fun RoutineArt(id: String) {
+    val rp = ringPalette()
+    val (icon, color) = when (id) {
+        WeekPlanner.CORE_A -> Icons.Outlined.SelfImprovement to rp.move
+        WeekPlanner.CORE_B -> Icons.Outlined.SportsMma to rp.habits
+        WeekPlanner.MOBILITY -> Icons.Outlined.AccessibilityNew to rp.water
+        else -> Icons.Outlined.Bolt to MaterialTheme.colorScheme.primary
+    }
+    Box(
+        Modifier.size(60.dp)
+            .clip(MaterialTheme.shapes.large)
+            .background(Brush.linearGradient(listOf(color.copy(alpha = 0.95f), color.copy(alpha = 0.55f)))),
+        contentAlignment = Alignment.Center,
+    ) { Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(32.dp)) }
 }
 
 private val ROUTINES = listOf(

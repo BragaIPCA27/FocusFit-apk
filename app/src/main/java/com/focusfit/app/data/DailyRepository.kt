@@ -26,6 +26,10 @@ class DailyRepository @Inject constructor(private val dao: DailyDao) {
     suspend fun loggedSteps(from: LocalDate, to: LocalDate): Map<LocalDate, Int> =
         dao.logsFor("steps", from.toString(), to.toString()).associate { LocalDate.parse(it.date) to it.value }
 
+    /** Saved values of one task per day in [from]..[to], kept up to date (for the week charts). */
+    fun history(taskId: String, from: LocalDate, to: LocalDate): Flow<Map<LocalDate, Int>> =
+        dao.observeLogsFor(taskId, from.toString(), to.toString()).map { rows -> rows.associate { LocalDate.parse(it.date) to it.value } }
+
     /** Whether a check task was ticked, per day in [from]..[to] (days never touched are absent). */
     suspend fun loggedChecks(taskId: String, from: LocalDate, to: LocalDate): Map<LocalDate, Boolean> =
         dao.logsFor(taskId, from.toString(), to.toString()).associate { LocalDate.parse(it.date) to it.checked }
