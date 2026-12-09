@@ -37,6 +37,8 @@ class FocusFitApp : Application() {
     @OptIn(kotlinx.coroutines.FlowPreview::class, kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     override fun onCreate() {
         super.onCreate()
+        // Android 9–12: notifications and the widget follow the language picked in Profile.
+        com.focusfit.app.ui.common.AppLanguage.applyDefault(this)
         notifier.createChannels()
         // Keep alarms in sync with whatever drives them: profile/week, notification settings, custom to-dos.
         appScope.launch {

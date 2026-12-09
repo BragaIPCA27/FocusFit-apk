@@ -1,5 +1,7 @@
 package com.focusfit.app.ui.profile
-
+import androidx.compose.material.icons.outlined.Language
+import androidx.compose.ui.platform.LocalContext
+import com.focusfit.app.ui.common.AppLanguage
 import com.focusfit.app.ui.common.HeroCard
 import com.focusfit.app.ui.common.StatRow
 import com.focusfit.app.ui.common.StatPill
@@ -76,6 +78,7 @@ fun ProfileScreen(
     val message by backup.message.collectAsStateWithLifecycle()
     var confirmRestore by remember { mutableStateOf(false) }
     var editingAppearance by remember { mutableStateOf(false) }
+    var editingLanguage by remember { mutableStateOf(false) }
     val p = state.profile
     val t = state.targets
 
@@ -151,6 +154,8 @@ fun ProfileScreen(
                 SettingsRow(Icons.Outlined.TrackChanges, tr("Targets & free meals", "Objetivos e refeições livres"), tr("Calories, protein, water, steps, reading", "Calorias, proteína, água, passos, leitura"), onTargets)
                 HorizontalDivider(Modifier.padding(start = 56.dp))
                 SettingsRow(Icons.Outlined.Palette, stringResource(R.string.appearance), tr("Light, dark, colours", "Claro, escuro, cores")) { editingAppearance = true }
+                HorizontalDivider(Modifier.padding(start = 56.dp))
+                SettingsRow(Icons.Outlined.Language, tr("Language", "Idioma"), AppLanguage.current(LocalContext.current).label()) { editingLanguage = true }
             }
         }
         item {
@@ -199,6 +204,7 @@ fun ProfileScreen(
     }
 
     if (editingAppearance) AppearanceDialog(onDismiss = { editingAppearance = false })
+    if (editingLanguage) LanguageDialog(onDismiss = { editingLanguage = false })
 
     if (editingUrl) {
         var url by remember { mutableStateOf(contentState.url) }

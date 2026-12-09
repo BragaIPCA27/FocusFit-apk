@@ -33,6 +33,11 @@ class MainActivity : ComponentActivity() {
     /** The launch screen stays up until the theme is known, so the app never flashes the wrong colours. */
     @Volatile private var themeLoaded = false
 
+    /** Android 9–12: apply the language picked in Profile (13+ does this itself). */
+    override fun attachBaseContext(newBase: android.content.Context) {
+        super.attachBaseContext(com.focusfit.app.ui.common.AppLanguage.wrap(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen().setKeepOnScreenCondition { !themeLoaded }
         super.onCreate(savedInstanceState)
