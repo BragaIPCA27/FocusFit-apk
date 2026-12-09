@@ -3,9 +3,11 @@
 # Download the APK from the run page under "Artifacts".
 #
 # Signing: every build must use the same key, or Android refuses to update the app.
-# The first run without the DEBUG_KEYSTORE_BASE64 secret creates a key and uploads it
-# as the "keystore-save-me" artifact. Save its text as that repository secret
-# (Settings -> Secrets and variables -> Actions -> New repository secret).
+# Create the key on your own computer and save it as the DEBUG_KEYSTORE_BASE64
+# repository secret (Settings -> Secrets and variables -> Actions). The key is never
+# uploaded from here: artifacts of a public repository can be downloaded by others.
+# Without the secret, the build uses a throwaway key, so that APK cannot update
+# an installed copy.
 name: Build APK
 
 on:
@@ -31,7 +33,7 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
-      - name: Restore or create the signing key
+      - name: Restore the signing key
         env:
           KEYSTORE_B64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
         run: |
@@ -40,13 +42,7 @@ jobs:
             echo "$KEYSTORE_B64" | base64 -d > ~/.android/debug.keystore
             echo "Using the saved signing key."
           else
-            keytool -genkeypair -v -keystore ~/.android/debug.keystore \
-              -storepass android -keypass android -alias androiddebugkey \
-              -keyalg RSA -keysize 2048 -validity 10000 \
-              -dname "CN=Android Debug,O=Android,C=US"
-            mkdir -p keystore-out
-            base64 -w0 ~/.android/debug.keystore > keystore-out/DEBUG_KEYSTORE_BASE64.txt
-            echo "::warning::New signing key created. Save the keystore-save-me artifact as the DEBUG_KEYSTORE_BASE64 secret."
+            echo "::warning::No DEBUG_KEYSTORE_BASE64 secret: this APK is signed with a throwaway key and cannot update an installed copy."
           fi
 
       - name: Build release APK
@@ -59,11 +55,4 @@ jobs:
         with:
           name: FocusFit-apk
           path: app/build/outputs/apk/release/*.apk
-
-      - name: Upload new signing key (first run only)
-        if: ${{ hashFiles('keystore-out/*') != '' }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: keystore-save-me
-          path: keystore-out/DEBUG_KEYSTORE_BASE64.txt
-          retention-days: 7
+          if-no-files-found: error
