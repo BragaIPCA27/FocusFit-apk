@@ -1,5 +1,6 @@
 package com.focusfit.app.ui.onboarding
 
+import com.focusfit.app.domain.tr
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.focusfit.app.data.ProfileRepository
@@ -26,13 +27,13 @@ import java.time.LocalTime
 import javax.inject.Inject
 
 enum class OnboardingStep(val title: String, val subtitle: String) {
-    ABOUT("About you", "Used to estimate how much energy you burn."),
-    GOAL("Your goal", "A steady pace is easier to keep."),
-    SPORTS("Your sports", "Add what you already do. Your plan is built around it."),
-    WEEK("Your week", "Office days get different suggestions, like a lunch walk."),
-    ACTIVITY("Daily movement", "Your step goal starts just above where you are now."),
-    FOOD("Food", "Meal ideas only show what you eat."),
-    SUMMARY("Your plan", "You can change all of this later in Profile."),
+    ABOUT(tr("About you", "Sobre ti"), tr("Used to estimate how much energy you burn.", "Serve para estimar quanta energia gastas.")),
+    GOAL(tr("Your goal", "O teu objetivo"), tr("A steady pace is easier to keep.", "Um ritmo constante é mais fácil de manter.")),
+    SPORTS(tr("Your sports", "Os teus desportos"), tr("Add what you already do. Your plan is built around it.", "Adiciona o que já fazes. O teu plano é construído à volta disso.")),
+    WEEK(tr("Your week", "A tua semana"), tr("Office days get different suggestions, like a lunch walk.", "Os dias de escritório têm sugestões diferentes, como uma caminhada ao almoço.")),
+    ACTIVITY(tr("Daily movement", "Movimento diário"), tr("Your step goal starts just above where you are now.", "O teu objetivo de passos começa um pouco acima de onde estás agora.")),
+    FOOD(tr("Food", "Alimentação"), tr("Meal ideas only show what you eat.", "As ideias de refeições só mostram o que comes.")),
+    SUMMARY(tr("Your plan", "O teu plano"), tr("You can change all of this later in Profile.", "Podes mudar tudo isto mais tarde no Perfil.")),
 }
 
 data class OnboardingState(

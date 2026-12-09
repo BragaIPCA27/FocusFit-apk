@@ -1,5 +1,6 @@
 package com.focusfit.app.domain.model
 
+import com.focusfit.app.domain.tr
 import com.focusfit.app.domain.PlanChange
 import java.time.DayOfWeek
 import java.time.DayOfWeek.FRIDAY
@@ -24,15 +25,15 @@ enum class WorkMode { OFFICE, REMOTE, OFF }
 
 /** Ingredients a meal can contain; used for diet styles and personal exclusions (allergies, dislikes). */
 enum class FoodTag(val label: String) {
-    MEAT("Meat"), PORK("Pork"), FISH("Fish & seafood"), EGGS("Eggs"), DAIRY("Dairy / lactose"),
-    GLUTEN("Gluten"), NUTS("Nuts"), SOY("Soy"),
+    MEAT(tr("Meat", "Carne")), PORK(tr("Pork", "Porco")), FISH(tr("Fish & seafood", "Peixe e marisco")), EGGS(tr("Eggs", "Ovos")), DAIRY(tr("Dairy / lactose", "Laticínios / lactose")),
+    GLUTEN(tr("Gluten", "Glúten")), NUTS(tr("Nuts", "Frutos secos")), SOY(tr("Soy", "Soja")),
 }
 
 enum class DietStyle(val label: String, val excludes: Set<FoodTag>) {
-    ANY("Everything", emptySet()),
-    PESCATARIAN("Pescatarian", setOf(FoodTag.MEAT, FoodTag.PORK)),
-    VEGETARIAN("Vegetarian", setOf(FoodTag.MEAT, FoodTag.PORK, FoodTag.FISH)),
-    VEGAN("Vegan", setOf(FoodTag.MEAT, FoodTag.PORK, FoodTag.FISH, FoodTag.EGGS, FoodTag.DAIRY)),
+    ANY(tr("Everything", "Tudo"), emptySet()),
+    PESCATARIAN(tr("Pescatarian", "Pescetariano"), setOf(FoodTag.MEAT, FoodTag.PORK)),
+    VEGETARIAN(tr("Vegetarian", "Vegetariano"), setOf(FoodTag.MEAT, FoodTag.PORK, FoodTag.FISH)),
+    VEGAN(tr("Vegan", "Vegano"), setOf(FoodTag.MEAT, FoodTag.PORK, FoodTag.FISH, FoodTag.EGGS, FoodTag.DAIRY)),
 }
 
 /** User-set targets that replace the calculated ones (null = use the suggestion). */

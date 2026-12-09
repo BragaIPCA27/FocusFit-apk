@@ -2,6 +2,7 @@
 
 package com.focusfit.app.ui.today
 
+import com.focusfit.app.domain.tr
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -160,7 +161,7 @@ fun TodayScreen(onStartRoutine: (String) -> Unit, vm: TodayViewModel = hiltViewM
         FloatingActionButton(
             onClick = { adding = true },
             modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
-        ) { Icon(Icons.Outlined.Add, contentDescription = "Add a to-do") }
+        ) { Icon(Icons.Outlined.Add, contentDescription = tr("Add a to-do", "Adicionar uma tarefa")) }
         if (celebrating) Confetti(onFinished = { celebrating = false })
     }
 
@@ -178,7 +179,7 @@ private fun Header(s: TodayUiState) {
     Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(s.dateLabel, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text("Today", style = MaterialTheme.typography.headlineLarge)
+            Text(tr("Today", "Hoje"), style = MaterialTheme.typography.headlineLarge)
             Text(s.dayLabel, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             FlowRow(
                 Modifier.padding(top = 8.dp),
@@ -187,9 +188,9 @@ private fun Header(s: TodayUiState) {
             ) {
                 StatPill(
                     Icons.Outlined.LocalFireDepartment,
-                    if (s.streak > 0) "${s.streak}-day streak" else "Finish 80% to start a streak",
+                    if (s.streak > 0) tr("${s.streak}-day streak", "${s.streak} dias seguidos") else tr("Finish 80% to start a streak", "Cumpre 80% para começar uma sequência"),
                 )
-                StatPill(Icons.Outlined.CalendarMonth, "Week ${(s.weekScore * 100).roundToInt()}%")
+                StatPill(Icons.Outlined.CalendarMonth, tr("Week ${(s.weekScore * 100).roundToInt()}%", "Semana ${(s.weekScore * 100).roundToInt()}%"))
             }
         }
         Box(contentAlignment = Alignment.Center) {
@@ -203,7 +204,7 @@ private fun Header(s: TodayUiState) {
             )
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("${s.doneCount}/${s.items.size}", style = MaterialTheme.typography.titleMedium)
-                Text("done", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(tr("done", "feitas"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
@@ -218,8 +219,8 @@ private fun AllDoneBanner(modifier: Modifier = Modifier) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Outlined.EmojiEvents, contentDescription = null, modifier = Modifier.size(28.dp))
             Column(Modifier.padding(start = 12.dp)) {
-                Text("All done for today!", style = MaterialTheme.typography.titleMedium)
-                Text("Every to-do ticked. Enjoy the rest of your day.", style = MaterialTheme.typography.bodyMedium)
+                Text(tr("All done for today!", "Tudo feito por hoje!"), style = MaterialTheme.typography.titleMedium)
+                Text(tr("Every to-do ticked. Enjoy the rest of your day.", "Todas as tarefas cumpridas. Aproveita o resto do dia."), style = MaterialTheme.typography.bodyMedium)
             }
         }
     }
@@ -293,11 +294,11 @@ private fun CheckCard(item: TodayItem, onToggle: () -> Unit, onDelete: (() -> Un
             if (onStart != null && !item.done) {
                 FilledTonalButton(onClick = onStart) {
                     Icon(Icons.Outlined.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Text("Start", Modifier.padding(start = 4.dp))
+                    Text(tr("Start", "Começar"), Modifier.padding(start = 4.dp))
                 }
             }
             if (onDelete != null) {
-                IconButton(onClick = onDelete) { Icon(Icons.Outlined.Delete, contentDescription = "Delete ${item.def.title}") }
+                IconButton(onClick = onDelete) { Icon(Icons.Outlined.Delete, contentDescription = tr("Delete ${item.def.title}", "Apagar ${item.def.title}")) }
             }
         }
     }
@@ -320,10 +321,10 @@ private fun CounterCard(item: TodayItem, kind: TaskKind.Counter, onChange: (Int)
                     )
                 }
                 IconButton(onClick = { onChange(-1) }, enabled = value > 0) {
-                    Icon(Icons.Outlined.Remove, contentDescription = "Remove ${kind.step} ${kind.unit}")
+                    Icon(Icons.Outlined.Remove, contentDescription = tr("Remove ${kind.step} ${kind.unit}", "Tirar ${kind.step} ${kind.unit}"))
                 }
                 FilledTonalIconButton(onClick = { onChange(+1) }) {
-                    Icon(Icons.Outlined.Add, contentDescription = "Add ${kind.step} ${kind.unit}")
+                    Icon(Icons.Outlined.Add, contentDescription = tr("Add ${kind.step} ${kind.unit}", "Adicionar ${kind.step} ${kind.unit}"))
                 }
             }
             LinearProgressIndicator(
@@ -353,7 +354,7 @@ private fun SuggestionBanner(s: Suggestion, onAction: () -> Unit, onDismiss: () 
                     FilledTonalButton(onClick = onAction, modifier = Modifier.padding(top = 6.dp)) { Text(label) }
                 }
             }
-            IconButton(onClick = onDismiss) { Icon(Icons.Outlined.Close, contentDescription = "Dismiss suggestion") }
+            IconButton(onClick = onDismiss) { Icon(Icons.Outlined.Close, contentDescription = tr("Dismiss suggestion", "Dispensar sugestão")) }
         }
     }
 }
@@ -372,8 +373,8 @@ private fun StepsCard(item: TodayItem, kind: TaskKind.Steps, live: Boolean, onTo
                 Column(Modifier.weight(1f)) {
                     Text(item.def.title, style = MaterialTheme.typography.bodyLarge)
                     Text(
-                        if (live) "${"%,d".format(item.progress.value)} / ${"%,d".format(kind.target)} · from Health Connect"
-                        else "Tap when done, or connect Health Connect in Habits",
+                        if (live) tr("${"%,d".format(item.progress.value)} / ${"%,d".format(kind.target)} · from Health Connect", "${"%,d".format(item.progress.value)} / ${"%,d".format(kind.target)} · do Health Connect")
+                        else tr("Tap when done, or connect Health Connect in Habits", "Toca quando acabares, ou liga o Health Connect em Hábitos"),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -411,18 +412,18 @@ private fun AddTaskDialog(onDismiss: () -> Unit, onAdd: (String, Repeat, Set<Day
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("New to-do") },
+        title = { Text(tr("New to-do", "Nova tarefa")) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(
                     value = title,
                     onValueChange = { if (it.length <= 60) title = it },
-                    label = { Text("What?") },
-                    placeholder = { Text("e.g. Meal prep for the week") },
+                    label = { Text(tr("What?", "O quê?")) },
+                    placeholder = { Text(tr("e.g. Meal prep for the week", "ex.: Preparar as refeições da semana")) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                val options = listOf(Repeat.TODAY to "Today", Repeat.DAILY to "Every day", Repeat.DAYS to "Some days")
+                val options = listOf(Repeat.TODAY to tr("Today", "Hoje"), Repeat.DAILY to tr("Every day", "Todos os dias"), Repeat.DAYS to tr("Some days", "Alguns dias"))
                 SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                     options.forEachIndexed { i, (value, label) ->
                         SegmentedButton(
@@ -446,8 +447,8 @@ private fun AddTaskDialog(onDismiss: () -> Unit, onAdd: (String, Repeat, Set<Day
                 }
             }
         },
-        confirmButton = { TextButton(onClick = { onAdd(title, repeat, days) }, enabled = valid) { Text("Add") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        confirmButton = { TextButton(onClick = { onAdd(title, repeat, days) }, enabled = valid) { Text(tr("Add", "Adicionar")) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Cancel", "Cancelar")) } },
     )
 }
 

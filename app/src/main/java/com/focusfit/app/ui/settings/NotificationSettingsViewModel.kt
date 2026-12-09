@@ -1,5 +1,6 @@
 package com.focusfit.app.ui.settings
 
+import com.focusfit.app.domain.tr
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.focusfit.app.data.DailyRepository
@@ -72,8 +73,8 @@ class NotificationSettingsViewModel @Inject constructor(
             id = 9_000,
             time = LocalDateTime.now(),
             category = ReminderCategory.WATER,
-            title = "💧 Test reminder",
-            text = "Notifications are working. Try the +250 ml button.",
+            title = tr("💧 Test reminder", "💧 Lembrete de teste"),
+            text = tr("Notifications are working. Try the +250 ml button.", "As notificações estão a funcionar. Experimenta o botão +250 ml."),
             taskId = "water",
         ),
     )

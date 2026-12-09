@@ -116,19 +116,19 @@ data class WeeklyReview(
             val nextGoal = StepGoals.evaluate(stepGoal, weekSteps)
 
             val wins = buildList {
-                if (completion >= Streaks.GOOD_DAY) add("You completed ${(completion * 100).toInt()}% of your to-dos")
-                if (planned > 0 && done == planned) add("Every planned session done ($done/$planned)")
-                if (nextGoal > stepGoal) add("Step goal unlocked: ${"%,d".format(nextGoal)} next week")
-                if (readingMinutes >= 60) add("$readingMinutes min of reading")
-                if (weightChange != null && weightChange < 0 && profile.goal == Goal.LOSE) add("Trend down ${"%.1f".format(abs(weightChange))} kg")
+                if (completion >= Streaks.GOOD_DAY) add(tr("You completed ${(completion * 100).toInt()}% of your to-dos", "Cumpriste ${(completion * 100).toInt()}% das tuas tarefas"))
+                if (planned > 0 && done == planned) add(tr("Every planned session done ($done/$planned)", "Todas as sessões planeadas feitas ($done/$planned)"))
+                if (nextGoal > stepGoal) add(tr("Step goal unlocked: ${"%,d".format(nextGoal)} next week", "Objetivo de passos desbloqueado: ${"%,d".format(nextGoal)} na próxima semana"))
+                if (readingMinutes >= 60) add(tr("$readingMinutes min of reading", "$readingMinutes min de leitura"))
+                if (weightChange != null && weightChange < 0 && profile.goal == Goal.LOSE) add(tr("Trend down ${"%.1f".format(abs(weightChange))} kg", "Tendência a descer ${"%.1f".format(abs(weightChange))} kg"))
             }
             val focus = buildList {
-                if (planned > 0 && done < planned) add("Sessions: $done of $planned. Pick one to protect next week")
-                if (avgSteps != null && avgSteps < stepGoal) add("Steps averaged ${"%,d".format(avgSteps)}. Add a daily walk")
-                if (readingMinutes < 60) add("Reading: $readingMinutes min. Try 15 min before bed")
+                if (planned > 0 && done < planned) add(tr("Sessions: $done of $planned. Pick one to protect next week", "Sessões: $done de $planned. Escolhe uma para proteger na próxima semana"))
+                if (avgSteps != null && avgSteps < stepGoal) add(tr("Steps averaged ${"%,d".format(avgSteps)}. Add a daily walk", "Média de ${"%,d".format(avgSteps)} passos. Junta uma caminhada diária"))
+                if (readingMinutes < 60) add(tr("Reading: $readingMinutes min. Try 15 min before bed", "Leitura: $readingMinutes min. Experimenta 15 min antes de dormir"))
                 when (WeightAdvice.check(profile, weights, days.last())) {
-                    WeightAdvice.Kind.PLATEAU -> add("Weight is flat. Cut ~150 kcal a day or add 1,000 steps")
-                    WeightAdvice.Kind.TOO_FAST -> add("Losing fast. Eat a bit more (~150 kcal) to protect muscle")
+                    WeightAdvice.Kind.PLATEAU -> add(tr("Weight is flat. Cut ~150 kcal a day or add 1,000 steps", "O peso estagnou. Corta ~150 kcal por dia ou junta 1000 passos"))
+                    WeightAdvice.Kind.TOO_FAST -> add(tr("Losing fast. Eat a bit more (~150 kcal) to protect muscle", "Estás a perder depressa. Come um pouco mais (~150 kcal) para proteger o músculo"))
                     null -> Unit
                 }
             }

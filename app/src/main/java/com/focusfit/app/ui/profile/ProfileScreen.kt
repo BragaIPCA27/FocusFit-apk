@@ -1,5 +1,6 @@
 package com.focusfit.app.ui.profile
 
+import com.focusfit.app.domain.tr
 import com.focusfit.app.ui.common.SectionTitle
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.size
@@ -79,17 +80,17 @@ fun ProfileScreen(
     }
 
     LazyColumn(contentPadding = PaddingValues(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        item { ScreenTitle("Profile") }
+        item { ScreenTitle(tr("Profile", "Perfil")) }
         item {
             InfoCard(Modifier.padding(horizontal = 16.dp)) {
-                SectionTitle(Icons.Outlined.Face, "You")
-                Text("${p.sex.name.lowercase().replaceFirstChar { it.uppercase() }}, ${p.age} · ${p.heightCm.toInt()} cm · ${p.weightKg} kg")
-                Text("Goal: ${p.goal.name.lowercase()} → ${p.targetWeightKg} kg (${p.pace.kgPerWeek} kg/week)")
+                SectionTitle(Icons.Outlined.Face, tr("You", "Tu"))
+                Text(tr("${p.sex.name.lowercase().replaceFirstChar { it.uppercase() }}, ${p.age} · ${p.heightCm.toInt()} cm · ${p.weightKg} kg", "${if (p.sex.name == "MALE") "Homem" else "Mulher"}, ${p.age} · ${p.heightCm.toInt()} cm · ${p.weightKg} kg"))
+                Text(tr("Goal: ${p.goal.name.lowercase()} → ${p.targetWeightKg} kg (${p.pace.kgPerWeek} kg/week)", "Objetivo: ${when (p.goal.name) { "LOSE" -> "perder"; "GAIN" -> "ganhar"; else -> "manter" }} → ${p.targetWeightKg} kg (${p.pace.kgPerWeek} kg/semana)"))
                 Text(
-                    "Food: ${p.dietStyle.label}" +
-                        if (p.foodExcludes.isNotEmpty()) " · avoids ${p.foodExcludes.joinToString { it.label.lowercase() }}" else "",
+                    tr("Food: ${p.dietStyle.label}", "Alimentação: ${p.dietStyle.label}") +
+                        if (p.foodExcludes.isNotEmpty()) tr(" · avoids ${p.foodExcludes.joinToString { it.label.lowercase() }}", " · evita ${p.foodExcludes.joinToString { it.label.lowercase() }}") else "",
                 )
-                if (!p.targetOverrides.isEmpty) Text("Custom targets in use", color = MaterialTheme.colorScheme.primary)
+                if (!p.targetOverrides.isEmpty) Text(tr("Custom targets in use", "Objetivos personalizados em uso"), color = MaterialTheme.colorScheme.primary)
                 p.activities.forEach { a ->
                     Text("${a.emoji} ${a.name}: ${a.days.sorted().joinToString { it.name.take(3).lowercase() }}")
                 }
@@ -97,62 +98,62 @@ fun ProfileScreen(
         }
         item {
             InfoCard(Modifier.padding(horizontal = 16.dp)) {
-                SectionTitle(Icons.Outlined.Calculate, "Your numbers")
-                Text("BMI ${t.bmi} (healthy weight ${t.healthyWeightMinKg.toInt()}–${t.healthyWeightMaxKg.toInt()} kg)")
-                Text("BMR ~${t.bmr} kcal · daily burn ~${t.tdee} kcal")
-                Text("Eat ~${t.kcalAverage} kcal/day on average")
-                Text("Protein ~${t.proteinG} g · Water ${t.waterMl / 1000.0} L · Reading ${t.readingMin} min/day")
+                SectionTitle(Icons.Outlined.Calculate, tr("Your numbers", "Os teus números"))
+                Text(tr("BMI ${t.bmi} (healthy weight ${t.healthyWeightMinKg.toInt()}–${t.healthyWeightMaxKg.toInt()} kg)", "IMC ${t.bmi} (peso saudável ${t.healthyWeightMinKg.toInt()}–${t.healthyWeightMaxKg.toInt()} kg)"))
+                Text(tr("BMR ~${t.bmr} kcal · daily burn ~${t.tdee} kcal", "Metabolismo basal ~${t.bmr} kcal · gasto diário ~${t.tdee} kcal"))
+                Text(tr("Eat ~${t.kcalAverage} kcal/day on average", "Come ~${t.kcalAverage} kcal/dia em média"))
+                Text(tr("Protein ~${t.proteinG} g · Water ${t.waterMl / 1000.0} L · Reading ${t.readingMin} min/day", "Proteína ~${t.proteinG} g · Água ${t.waterMl / 1000.0} L · Leitura ${t.readingMin} min/dia"))
             }
         }
         item {
             Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-                SettingsRow(Icons.Outlined.Person, "Profile, sports & week", "Age, weight, goal and training days", onEdit)
+                SettingsRow(Icons.Outlined.Person, tr("Profile, sports & week", "Perfil, desportos e semana"), tr("Age, weight, goal and training days", "Idade, peso, objetivo e dias de treino"), onEdit)
                 HorizontalDivider(Modifier.padding(start = 56.dp))
-                SettingsRow(Icons.Outlined.Notifications, "Notifications", "Reminders, quiet hours, suggestions", onNotifications)
+                SettingsRow(Icons.Outlined.Notifications, tr("Notifications", "Notificações"), tr("Reminders, quiet hours, suggestions", "Lembretes, horas de silêncio, sugestões"), onNotifications)
                 HorizontalDivider(Modifier.padding(start = 56.dp))
-                SettingsRow(Icons.Outlined.TrackChanges, "Targets & free meals", "Calories, protein, water, steps, reading", onTargets)
+                SettingsRow(Icons.Outlined.TrackChanges, tr("Targets & free meals", "Objetivos e refeições livres"), tr("Calories, protein, water, steps, reading", "Calorias, proteína, água, passos, leitura"), onTargets)
                 HorizontalDivider(Modifier.padding(start = 56.dp))
-                SettingsRow(Icons.Outlined.Palette, stringResource(R.string.appearance), "Light, dark, colours") { editingAppearance = true }
+                SettingsRow(Icons.Outlined.Palette, stringResource(R.string.appearance), tr("Light, dark, colours", "Claro, escuro, cores")) { editingAppearance = true }
             }
         }
         item {
             val c = contentState
             InfoCard(Modifier.padding(horizontal = 16.dp)) {
-                SectionTitle(Icons.Outlined.CloudDownload, "Exercises, videos & meals")
-                Text(if (c.downloaded) "Content v${c.version} (downloaded)" else "Built-in content v${c.version}")
+                SectionTitle(Icons.Outlined.CloudDownload, tr("Exercises, videos & meals", "Exercícios, vídeos e refeições"))
+                Text(if (c.downloaded) tr("Content v${c.version} (downloaded)", "Conteúdo v${c.version} (transferido)") else tr("Built-in content v${c.version}", "Conteúdo incluído v${c.version}"))
                 Text(
-                    listOfNotNull(c.status, c.lastCheck?.let { "checked $it" }).joinToString(" · ")
-                        .ifEmpty { "Checks for new exercises and meals weekly on Wi-Fi. Download only, nothing about you is sent." },
+                    listOfNotNull(c.status, c.lastCheck?.let { tr("checked $it", "verificado $it") }).joinToString(" · ")
+                        .ifEmpty { tr("Checks for new exercises and meals weekly on Wi-Fi. Download only, nothing about you is sent.", "Procura novos exercícios e refeições uma vez por semana com Wi-Fi. Só transfere, nada sobre ti é enviado.") },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(onClick = content::checkNow, enabled = !c.checking && c.url.isNotBlank()) {
-                        Text(if (c.checking) "Checking…" else "Check now")
+                        Text(if (c.checking) tr("Checking…", "A verificar…") else tr("Check now", "Verificar agora"))
                     }
-                    TextButton(onClick = { editingUrl = true }) { Text("Source") }
-                    if (c.downloaded) TextButton(onClick = content::resetToBuiltIn) { Text("Use built-in") }
+                    TextButton(onClick = { editingUrl = true }) { Text(tr("Source", "Origem")) }
+                    if (c.downloaded) TextButton(onClick = content::resetToBuiltIn) { Text(tr("Use built-in", "Usar o incluído")) }
                 }
             }
         }
         item {
             InfoCard(Modifier.padding(horizontal = 16.dp)) {
-                SectionTitle(Icons.Outlined.Backup, "Backup & restore")
+                SectionTitle(Icons.Outlined.Backup, tr("Backup & restore", "Cópia de segurança e restauro"))
                 Text(
-                    "Everything stays on this phone. Save a backup file (e.g. to Drive or Downloads) before changing phones.",
+                    tr("Everything stays on this phone. Save a backup file (e.g. to Drive or Downloads) before changing phones.", "Tudo fica neste telemóvel. Guarda uma cópia de segurança (ex.: no Drive ou em Transferências) antes de mudares de telemóvel."),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = { exportLauncher.launch(backup.suggestedFileName) }) { Text("Save backup") }
-                    OutlinedButton(onClick = { confirmRestore = true }) { Text("Restore") }
+                    Button(onClick = { exportLauncher.launch(backup.suggestedFileName) }) { Text(tr("Save backup", "Guardar cópia")) }
+                    OutlinedButton(onClick = { confirmRestore = true }) { Text(tr("Restore", "Restaurar")) }
                 }
                 message?.let { Text(it, color = MaterialTheme.colorScheme.primary) }
             }
         }
         item {
             Text(
-                "Estimates only, not medical advice.",
+                tr("Estimates only, not medical advice.", "Apenas estimativas, não é aconselhamento médico."),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 16.dp),
@@ -166,22 +167,22 @@ fun ProfileScreen(
         var url by remember { mutableStateOf(contentState.url) }
         AlertDialog(
             onDismissRequest = { editingUrl = false },
-            title = { Text("Content source") },
+            title = { Text(tr("Content source", "Origem do conteúdo")) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        "Web folder that holds manifest.json, workouts.json and meals.json (e.g. a public GitHub repo's raw URL). " +
-                            "Leave empty to turn online updates off.",
+                        tr("Web folder that holds manifest.json, workouts.json and meals.json (e.g. a public GitHub repo's raw URL). ", "Pasta na web com manifest.json, workouts.json e meals.json (ex.: o URL raw de um repositório público no GitHub). ") +
+                            tr("Leave empty to turn online updates off.", "Deixa vazio para desligar as atualizações online."),
                         style = MaterialTheme.typography.bodySmall,
                     )
                     OutlinedTextField(value = url, onValueChange = { url = it }, singleLine = false, modifier = Modifier.fillMaxWidth())
                 }
             },
-            confirmButton = { TextButton(onClick = { content.setUrl(url); editingUrl = false }) { Text("Save") } },
+            confirmButton = { TextButton(onClick = { content.setUrl(url); editingUrl = false }) { Text(tr("Save", "Guardar")) } },
             dismissButton = {
                 Row {
-                    TextButton(onClick = { url = SettingsRepository.DEFAULT_CONTENT_URL }) { Text("Default") }
-                    TextButton(onClick = { editingUrl = false }) { Text("Cancel") }
+                    TextButton(onClick = { url = SettingsRepository.DEFAULT_CONTENT_URL }) { Text(tr("Default", "Predefinida")) }
+                    TextButton(onClick = { editingUrl = false }) { Text(tr("Cancel", "Cancelar")) }
                 }
             },
         )
@@ -190,16 +191,16 @@ fun ProfileScreen(
     if (confirmRestore) {
         AlertDialog(
             onDismissRequest = { confirmRestore = false },
-            title = { Text("Restore from a backup?") },
-            text = { Text("This replaces ALL current data in FocusFit with the backup's. It can't be undone. Save a backup first if unsure.") },
+            title = { Text(tr("Restore from a backup?", "Restaurar a partir de uma cópia?")) },
+            text = { Text(tr("This replaces ALL current data in FocusFit with the backup's. It can't be undone. Save a backup first if unsure.", "Isto substitui TODOS os dados atuais do FocusFit pelos da cópia. Não pode ser anulado. Se tiveres dúvidas, guarda primeiro uma cópia.")) },
             confirmButton = {
                 TextButton(onClick = {
                     confirmRestore = false
                     backup.clearMessage()
                     importLauncher.launch(arrayOf("application/json", "application/octet-stream", "text/plain"))
-                }) { Text("Choose file") }
+                }) { Text(tr("Choose file", "Escolher ficheiro")) }
             },
-            dismissButton = { TextButton(onClick = { confirmRestore = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { confirmRestore = false }) { Text(tr("Cancel", "Cancelar")) } },
         )
     }
 }

@@ -1,5 +1,6 @@
 package com.focusfit.app.ui.today
 
+import com.focusfit.app.domain.tr
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.focusfit.app.data.DailyRepository
@@ -105,15 +106,15 @@ class TodayViewModel @Inject constructor(
             val dayPlan = WeekPlanner.dayPlan(profile, date)
             val t = HealthCalculator.targets(profile)
             val mode = when (dayPlan.workMode) {
-                WorkMode.OFFICE -> "Office day"
-                WorkMode.REMOTE -> "Remote day"
-                WorkMode.OFF -> "Day off"
+                WorkMode.OFFICE -> tr("Office day", "Dia de escritório")
+                WorkMode.REMOTE -> tr("Remote day", "Dia remoto")
+                WorkMode.OFF -> tr("Day off", "Dia de folga")
             }
             val kcal = if (dayPlan.isTrainingDay) t.kcalTrainingDay else t.kcalRestDay
             TodayUiState(
                 date = date,
                 dateLabel = date.format(DateTimeFormatter.ofPattern("EEEE, d MMM", Locale.getDefault())),
-                dayLabel = "$mode · ${if (dayPlan.isTrainingDay) "Training day" else "Light day"} · ~$kcal kcal",
+                dayLabel = tr("$mode · ${if (dayPlan.isTrainingDay) "Training day" else "Light day"} · ~$kcal kcal", "$mode · ${if (dayPlan.isTrainingDay) "Dia de treino" else "Dia leve"} · ~$kcal kcal"),
                 items = items,
                 streak = Streaks.current(allRatios, date),
                 weekScore = Streaks.weekScore(allRatios, date),

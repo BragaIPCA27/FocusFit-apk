@@ -1,5 +1,6 @@
 package com.focusfit.app.ui
 
+import com.focusfit.app.domain.tr
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -48,11 +49,11 @@ import com.focusfit.app.ui.progress.ProgressScreen
 import com.focusfit.app.ui.today.TodayScreen
 
 private enum class Tab(val route: String, val label: String, val icon: ImageVector) {
-    TODAY("today", "Today", Icons.Outlined.CheckCircle),
-    PLAN("plan", "Plan", Icons.Outlined.FitnessCenter),
-    HABITS("habits", "Habits", Icons.Outlined.AutoStories),
-    PROGRESS("progress", "Progress", Icons.Outlined.Insights),
-    PROFILE("profile", "Profile", Icons.Outlined.Person),
+    TODAY("today", tr("Today", "Hoje"), Icons.Outlined.CheckCircle),
+    PLAN("plan", tr("Plan", "Plano"), Icons.Outlined.FitnessCenter),
+    HABITS("habits", tr("Habits", "Hábitos"), Icons.Outlined.AutoStories),
+    PROGRESS("progress", tr("Progress", "Progresso"), Icons.Outlined.Insights),
+    PROFILE("profile", tr("Profile", "Perfil"), Icons.Outlined.Person),
 }
 
 private const val EDIT_PROFILE_ROUTE = "edit_profile"

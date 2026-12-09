@@ -1,4 +1,6 @@
 package com.focusfit.app.ui.common
+
+import com.focusfit.app.domain.tr
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Check
 import android.content.ActivityNotFoundException
@@ -71,21 +73,21 @@ fun ExerciseVideoDialog(exercise: Exercise, videoId: String?, onDismiss: () -> U
                 if (videoId != null) {
                     YouTubePlayer(videoId, if (videoId == exercise.youtubeId) exercise.videoStartSec else 0)
                     Text(
-                        "Needs internet. Videos play from YouTube.",
+                        tr("Needs internet. Videos play from YouTube.", "Precisa de internet. Os vídeos são do YouTube."),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 } else {
-                    Text("No video for this exercise yet.")
+                    Text(tr("No video for this exercise yet.", "Ainda não há vídeo para este exercício."))
                 }
                 exercise.cues.forEach { Bullet(Icons.Outlined.Check, it) }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (videoId != null) {
-                        TextButton(onClick = { open(YouTube.watchUrl(videoId, exercise.videoStartSec)) }) { Text("Open in YouTube") }
+                        TextButton(onClick = { open(YouTube.watchUrl(videoId, exercise.videoStartSec)) }) { Text(tr("Open in YouTube", "Abrir no YouTube")) }
                     } else {
-                        TextButton(onClick = { open(YouTube.searchUrl(exercise.name)) }) { Text("Search YouTube") }
+                        TextButton(onClick = { open(YouTube.searchUrl(exercise.name)) }) { Text(tr("Search YouTube", "Procurar no YouTube")) }
                     }
-                    TextButton(onClick = onDismiss) { Text("Close") }
+                    TextButton(onClick = onDismiss) { Text(tr("Close", "Fechar")) }
                 }
             }
         }

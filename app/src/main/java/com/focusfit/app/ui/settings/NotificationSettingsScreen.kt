@@ -1,4 +1,6 @@
 package com.focusfit.app.ui.settings
+
+import com.focusfit.app.domain.tr
 import androidx.compose.material.icons.outlined.NotificationsOff
 import com.focusfit.app.ui.common.SectionTitle
 import com.focusfit.app.ui.common.rememberAllowNotifications
@@ -52,33 +54,33 @@ fun NotificationSettingsScreen(onClose: () -> Unit, vm: NotificationSettingsView
     LazyColumn(contentPadding = PaddingValues(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(4.dp)) {
-                IconButton(onClick = onClose) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Back") }
-                Text("Notifications", style = MaterialTheme.typography.titleLarge)
+                IconButton(onClick = onClose) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = tr("Back", "Voltar")) }
+                Text(tr("Notifications", "Notificações"), style = MaterialTheme.typography.titleLarge)
             }
         }
 
         if (!s.canPost) item {
             Section {
-                SectionTitle(Icons.Outlined.NotificationsOff, "Notifications are off for FocusFit", style = MaterialTheme.typography.titleSmall)
-                Text("Turn them on so reminders can reach you.")
-                Button(onClick = allowNotifications) { Text("Turn on") }
+                SectionTitle(Icons.Outlined.NotificationsOff, tr("Notifications are off for FocusFit", "As notificações do FocusFit estão desligadas"), style = MaterialTheme.typography.titleSmall)
+                Text(tr("Turn them on so reminders can reach you.", "Liga-as para que os lembretes te cheguem."))
+                Button(onClick = allowNotifications) { Text(tr("Turn on", "Ligar")) }
             }
         }
         if (!s.exactAlarms && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) item {
             Section {
-                Text("⏰ Reminders may arrive up to 10 min late", style = MaterialTheme.typography.titleSmall)
-                Text("Allow \"Alarms & reminders\" so they arrive on time.")
+                Text(tr("⏰ Reminders may arrive up to 10 min late", "⏰ Os lembretes podem chegar até 10 min atrasados"), style = MaterialTheme.typography.titleSmall)
+                Text(tr("Allow \"Alarms & reminders\" so they arrive on time.", "Permite \"Alarmes e lembretes\" para chegarem a horas."))
                 Button(onClick = {
                     context.startActivity(
                         Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${context.packageName}")),
                     )
-                }) { Text("Allow") }
+                }) { Text(tr("Allow", "Permitir")) }
             }
         }
 
         item {
             Section {
-                Text("What to remind you about", style = MaterialTheme.typography.titleMedium)
+                Text(tr("What to remind you about", "Do que te devo lembrar"), style = MaterialTheme.typography.titleMedium)
                 ReminderCategory.entries.forEach { c ->
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 4.dp)) {
                         Column(Modifier.weight(1f)) {
@@ -93,24 +95,24 @@ fun NotificationSettingsScreen(onClose: () -> Unit, vm: NotificationSettingsView
 
         item {
             Section {
-                Text("Your day", style = MaterialTheme.typography.titleMedium)
-                TimeRow("Wake up", s.settings.wakeTime, vm::setWake)
-                TimeRow("In bed by", s.settings.bedTime, vm::setBed)
-                Text("Quiet hours (no reminders)", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp))
-                TimeRow("From", s.settings.quietStart, vm::setQuietStart)
-                TimeRow("Until", s.settings.quietEnd, vm::setQuietEnd)
+                Text(tr("Your day", "O teu dia"), style = MaterialTheme.typography.titleMedium)
+                TimeRow(tr("Wake up", "Acordar"), s.settings.wakeTime, vm::setWake)
+                TimeRow(tr("In bed by", "Na cama às"), s.settings.bedTime, vm::setBed)
+                Text(tr("Quiet hours (no reminders)", "Horas de silêncio (sem lembretes)"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp))
+                TimeRow(tr("From", "Das"), s.settings.quietStart, vm::setQuietStart)
+                TimeRow(tr("Until", "Até às"), s.settings.quietEnd, vm::setQuietEnd)
             }
         }
 
         item {
             Section {
-                Text("Reminder times", style = MaterialTheme.typography.titleMedium)
-                TimeRow("Core / mobility day", s.settings.homeWorkoutTime) { t -> vm.update { it.copy(homeWorkoutTime = t) } }
-                TimeRow("Reading", s.settings.readingTime) { t -> vm.update { it.copy(readingTime = t) } }
-                TimeRow("Last water reminder", s.settings.lastWaterTime) { t -> vm.update { it.copy(lastWaterTime = t) } }
-                TimeRow("Sunday review", s.settings.weeklyReviewTime) { t -> vm.update { it.copy(weeklyReviewTime = t) } }
+                Text(tr("Reminder times", "Horas dos lembretes"), style = MaterialTheme.typography.titleMedium)
+                TimeRow(tr("Core / mobility day", "Dia de core / mobilidade"), s.settings.homeWorkoutTime) { t -> vm.update { it.copy(homeWorkoutTime = t) } }
+                TimeRow(tr("Reading", "Leitura"), s.settings.readingTime) { t -> vm.update { it.copy(readingTime = t) } }
+                TimeRow(tr("Last water reminder", "Último lembrete de água"), s.settings.lastWaterTime) { t -> vm.update { it.copy(lastWaterTime = t) } }
+                TimeRow(tr("Sunday review", "Revisão de domingo"), s.settings.weeklyReviewTime) { t -> vm.update { it.copy(weeklyReviewTime = t) } }
                 Text(
-                    "Training reminders follow each sport's time (2 h and 30 min before). The morning plan uses your wake-up time.",
+                    tr("Training reminders follow each sport's time (2 h and 30 min before). The morning plan uses your wake-up time.", "Os lembretes de treino seguem a hora de cada desporto (2 h e 30 min antes). O plano da manhã usa a tua hora de acordar."),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -119,12 +121,12 @@ fun NotificationSettingsScreen(onClose: () -> Unit, vm: NotificationSettingsView
 
         item {
             Section {
-                Text("Still to come today", style = MaterialTheme.typography.titleMedium)
+                Text(tr("Still to come today", "Ainda hoje"), style = MaterialTheme.typography.titleMedium)
                 if (s.upcoming.isEmpty()) {
-                    Text("Nothing else today.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(tr("Nothing else today.", "Mais nada hoje."), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Text(
-                    "Reminders for to-dos you've already ticked are skipped.",
+                    tr("Reminders for to-dos you've already ticked are skipped.", "Os lembretes de tarefas já feitas são saltados."),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -139,7 +141,7 @@ fun NotificationSettingsScreen(onClose: () -> Unit, vm: NotificationSettingsView
 
         item {
             OutlinedButton(onClick = vm::sendTest, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-                Text("Send a test notification")
+                Text(tr("Send a test notification", "Enviar uma notificação de teste"))
             }
         }
     }

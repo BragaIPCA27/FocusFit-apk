@@ -1,6 +1,8 @@
 @file:OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 
 package com.focusfit.app.ui.onboarding
+
+import com.focusfit.app.domain.tr
 import androidx.compose.material.icons.outlined.Schedule
 import com.focusfit.app.ui.common.IconLabel
 import androidx.compose.foundation.layout.Arrangement
@@ -79,7 +81,7 @@ fun OnboardingScreen(onFinished: () -> Unit, vm: OnboardingViewModel = hiltViewM
         )
         Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
             Text(
-                if (s.isEditing) "Edit profile · step ${s.step.ordinal + 1} of $total" else "Step ${s.step.ordinal + 1} of $total",
+                if (s.isEditing) tr("Edit profile · step ${s.step.ordinal + 1} of $total", "Editar perfil · passo ${s.step.ordinal + 1} de $total") else tr("Step ${s.step.ordinal + 1} of $total", "Passo ${s.step.ordinal + 1} de $total"),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -103,10 +105,10 @@ fun OnboardingScreen(onFinished: () -> Unit, vm: OnboardingViewModel = hiltViewM
         }
         Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             if (s.step.ordinal > 0) {
-                OutlinedButton(onClick = vm::back, modifier = Modifier.weight(1f)) { Text("Back") }
+                OutlinedButton(onClick = vm::back, modifier = Modifier.weight(1f)) { Text(tr("Back", "Voltar")) }
             }
             Button(onClick = vm::next, enabled = !s.saving, modifier = Modifier.weight(1f)) {
-                Text(if (s.isLastStep) (if (s.isEditing) "Save" else "Start") else "Next")
+                Text(if (s.isLastStep) (if (s.isEditing) tr("Save", "Guardar") else tr("Start", "Começar")) else tr("Next", "Seguinte"))
             }
         }
     }
@@ -116,28 +118,28 @@ fun OnboardingScreen(onFinished: () -> Unit, vm: OnboardingViewModel = hiltViewM
 
 @Composable
 private fun AboutStep(s: OnboardingState, vm: OnboardingViewModel) {
-    Label("Sex")
-    Segmented(listOf(Sex.MALE to "Male", Sex.FEMALE to "Female"), s.sex) { v -> vm.update { it.copy(sex = v) } }
-    NumberField("Age", s.ageText, "years", s.errors[Field.AGE], decimal = false) { v -> vm.update { it.copy(ageText = v) } }
-    NumberField("Height", s.heightText, "cm", s.errors[Field.HEIGHT]) { v -> vm.update { it.copy(heightText = v) } }
-    NumberField("Weight", s.weightText, "kg", s.errors[Field.WEIGHT]) { v -> vm.update { it.copy(weightText = v) } }
+    Label(tr("Sex", "Sexo"))
+    Segmented(listOf(Sex.MALE to tr("Male", "Masculino"), Sex.FEMALE to tr("Female", "Feminino")), s.sex) { v -> vm.update { it.copy(sex = v) } }
+    NumberField(tr("Age", "Idade"), s.ageText, tr("years", "anos"), s.errors[Field.AGE], decimal = false) { v -> vm.update { it.copy(ageText = v) } }
+    NumberField(tr("Height", "Altura"), s.heightText, "cm", s.errors[Field.HEIGHT]) { v -> vm.update { it.copy(heightText = v) } }
+    NumberField(tr("Weight", "Peso"), s.weightText, "kg", s.errors[Field.WEIGHT]) { v -> vm.update { it.copy(weightText = v) } }
 }
 
 @Composable
 private fun GoalStep(s: OnboardingState, vm: OnboardingViewModel) {
-    Label("I want to")
-    Segmented(listOf(Goal.LOSE to "Lose", Goal.MAINTAIN to "Maintain", Goal.GAIN to "Gain"), s.goal) { v ->
+    Label(tr("I want to", "Quero"))
+    Segmented(listOf(Goal.LOSE to tr("Lose", "Perder"), Goal.MAINTAIN to tr("Maintain", "Manter"), Goal.GAIN to tr("Gain", "Ganhar")), s.goal) { v ->
         vm.update { it.copy(goal = v) }
     }
     if (s.goal != Goal.MAINTAIN) {
-        NumberField("Target weight", s.targetText, "kg", s.errors[Field.TARGET_WEIGHT]) { v -> vm.update { it.copy(targetText = v) } }
-        Label("Pace")
+        NumberField(tr("Target weight", "Peso objetivo"), s.targetText, "kg", s.errors[Field.TARGET_WEIGHT]) { v -> vm.update { it.copy(targetText = v) } }
+        Label(tr("Pace", "Ritmo"))
         Segmented(
-            listOf(Pace.RELAXED to "Relaxed · ${Pace.RELAXED.kgPerWeek} kg/wk", Pace.STANDARD to "Steady · ${Pace.STANDARD.kgPerWeek} kg/wk"),
+            listOf(Pace.RELAXED to tr("Relaxed · ${Pace.RELAXED.kgPerWeek} kg/wk", "Tranquilo · ${Pace.RELAXED.kgPerWeek} kg/sem"), Pace.STANDARD to tr("Steady · ${Pace.STANDARD.kgPerWeek} kg/wk", "Constante · ${Pace.STANDARD.kgPerWeek} kg/sem")),
             s.pace,
         ) { v -> vm.update { it.copy(pace = v) } }
         weeksToTarget(s)?.let {
-            Hint("At this pace you'd reach your target in about $it weeks.")
+            Hint(tr("At this pace you'd reach your target in about $it weeks.", "A este ritmo chegas ao teu objetivo em cerca de $it semanas."))
         }
     }
 }
@@ -151,19 +153,19 @@ private fun SportsStep(s: OnboardingState, vm: OnboardingViewModel) {
                 OutlinedTextField(
                     value = a.name,
                     onValueChange = { v -> vm.updateActivity(i) { it.copy(name = v) } },
-                    label = { Text("Sport") },
-                    placeholder = { Text("e.g. Running, Padel, Yoga") },
+                    label = { Text(tr("Sport", "Desporto")) },
+                    placeholder = { Text(tr("e.g. Running, Padel, Yoga", "ex.: Corrida, Padel, Ioga")) },
                     singleLine = true,
                     modifier = Modifier.weight(1f),
                 )
-                IconButton(onClick = { vm.removeActivity(i) }) { Icon(Icons.Outlined.Delete, contentDescription = "Remove ${a.name}") }
+                IconButton(onClick = { vm.removeActivity(i) }) { Icon(Icons.Outlined.Delete, contentDescription = tr("Remove ${a.name}", "Remover ${a.name}")) }
             }
             DayChips(selected = a.days) { day -> vm.toggleActivityDay(i, day) }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TimeButton(a.time) { t -> vm.updateActivity(i) { it.copy(time = t) } }
                 Spacer(Modifier.weight(1f))
                 TextButton(onClick = { vm.updateActivity(i) { it.copy(durationMin = (it.durationMin - 15).coerceAtLeast(15)) } }) { Text("−") }
-                Text("${a.durationMin} min")
+                Text(tr("${a.durationMin} min", "${a.durationMin} min"))
                 TextButton(onClick = { vm.updateActivity(i) { it.copy(durationMin = (it.durationMin + 15).coerceAtMost(240)) } }) { Text("+") }
             }
         }
@@ -171,10 +173,10 @@ private fun SportsStep(s: OnboardingState, vm: OnboardingViewModel) {
     OutlinedButton(onClick = vm::addActivity, modifier = Modifier.fillMaxWidth()) {
         Icon(Icons.Outlined.Add, contentDescription = null)
         Spacer(Modifier.width(8.dp))
-        Text(if (s.activities.isEmpty()) "Add a sport" else "Add another sport")
+        Text(if (s.activities.isEmpty()) tr("Add a sport", "Adicionar um desporto") else tr("Add another sport", "Adicionar outro desporto"))
     }
     s.errors[Field.ACTIVITIES]?.let { ErrorText(it) }
-    if (s.activities.isEmpty()) Hint("No sports yet? That's fine. Your plan will use walks, core and mobility.")
+    if (s.activities.isEmpty()) Hint(tr("No sports yet? That's fine. Your plan will use walks, core and mobility.", "Ainda sem desportos? Não faz mal. O teu plano usa caminhadas, core e mobilidade."))
 }
 
 @Composable
@@ -183,13 +185,13 @@ private fun WeekStep(s: OnboardingState, vm: OnboardingViewModel) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(day.short(), modifier = Modifier.width(48.dp))
             Segmented(
-                listOf(WorkMode.OFFICE to "Office", WorkMode.REMOTE to "Remote", WorkMode.OFF to "Off"),
+                listOf(WorkMode.OFFICE to tr("Office", "Escritório"), WorkMode.REMOTE to tr("Remote", "Remoto"), WorkMode.OFF to tr("Off", "Folga")),
                 s.workModes[day] ?: WorkMode.OFF,
                 modifier = Modifier.weight(1f),
             ) { v -> vm.setWorkMode(day, v) }
         }
     }
-    Label("Rest day (no planned activity)")
+    Label(tr("Rest day (no planned activity)", "Dia de descanso (sem atividade planeada)"))
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         DayOfWeek.entries.forEach { day ->
             FilterChip(selected = s.restDay == day, onClick = { vm.update { it.copy(restDay = day) } }, label = { Text(day.short()) })
@@ -199,17 +201,17 @@ private fun WeekStep(s: OnboardingState, vm: OnboardingViewModel) {
 
 @Composable
 private fun ActivityStep(s: OnboardingState, vm: OnboardingViewModel) {
-    Label("On a normal day, how many steps do you walk?")
+    Label(tr("On a normal day, how many steps do you walk?", "Num dia normal, quantos passos dás?"))
     val options = listOf(3_000 to "< 4k", 5_000 to "4–6k", 7_000 to "6–8k", 9_000 to "8k+")
     Segmented(options, options.minBy { kotlin.math.abs(it.first - s.avgDailySteps) }.first) { v ->
         vm.update { it.copy(avgDailySteps = v) }
     }
-    Hint("Not sure? Check your phone's health app for last week's average. Later, FocusFit will read it from Health Connect.")
+    Hint(tr("Not sure? Check your phone's health app for last week's average. Later, FocusFit will read it from Health Connect.", "Não sabes? Vê a média da semana passada na app de saúde do telemóvel. Mais tarde, o FocusFit lê-a do Health Connect."))
     val goal = HealthCalculator.initialStepGoal(s.avgDailySteps)
     InfoCard {
-        Text("Your first step goal: ${"%,d".format(goal)} steps/day")
+        Text(tr("Your first step goal: ${"%,d".format(goal)} steps/day", "O teu primeiro objetivo: ${"%,d".format(goal)} passos/dia"))
         Text(
-            "It goes up by 1,000 each week you hit it on 5+ days, up to 10,000.",
+            tr("It goes up by 1,000 each week you hit it on 5+ days, up to 10,000.", "Sobe 1000 em cada semana em que o cumpres em 5 ou mais dias, até 10 000."),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -218,13 +220,13 @@ private fun ActivityStep(s: OnboardingState, vm: OnboardingViewModel) {
 
 @Composable
 private fun FoodStep(s: OnboardingState, vm: OnboardingViewModel) {
-    Label("How do you eat?")
+    Label(tr("How do you eat?", "Como comes?"))
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         DietStyle.entries.forEach { d ->
             FilterChip(selected = s.dietStyle == d, onClick = { vm.update { it.copy(dietStyle = d) } }, label = { Text(d.label) })
         }
     }
-    Label("Anything else to avoid? (allergies, dislikes)")
+    Label(tr("Anything else to avoid? (allergies, dislikes)", "Mais alguma coisa a evitar? (alergias, coisas de que não gostas)"))
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         FoodTag.entries.filter { it !in s.dietStyle.excludes }.forEach { tag ->
             FilterChip(
@@ -234,7 +236,7 @@ private fun FoodStep(s: OnboardingState, vm: OnboardingViewModel) {
             )
         }
     }
-    Hint("Used to filter meal ideas. You can still eat whatever you like. This is a relaxed plan, not a diet.")
+    Hint(tr("Used to filter meal ideas. You can still eat whatever you like. This is a relaxed plan, not a diet.", "Serve para filtrar as ideias de refeições. Podes comer o que quiseres. É um plano descontraído, não uma dieta."))
 }
 
 @Composable
@@ -242,14 +244,14 @@ private fun SummaryStep(s: OnboardingState) {
     val p = s.toProfile()
     val t = HealthCalculator.targets(p)
     InfoCard {
-        Text("Your numbers", style = MaterialTheme.typography.titleMedium)
-        Text("BMI ${t.bmi} · healthy weight ${t.healthyWeightMinKg.toInt()}–${t.healthyWeightMaxKg.toInt()} kg")
-        Text("Eat ~${t.kcalAverage} kcal/day (training ~${t.kcalTrainingDay}, rest ~${t.kcalRestDay})")
-        Text("Protein ~${t.proteinG} g · Water ${t.waterMl / 1000.0} L")
-        Text("Steps ${"%,d".format(t.stepGoal)} · Reading ${t.readingMin} min/day")
+        Text(tr("Your numbers", "Os teus números"), style = MaterialTheme.typography.titleMedium)
+        Text(tr("BMI ${t.bmi} · healthy weight ${t.healthyWeightMinKg.toInt()}–${t.healthyWeightMaxKg.toInt()} kg", "IMC ${t.bmi} · peso saudável ${t.healthyWeightMinKg.toInt()}–${t.healthyWeightMaxKg.toInt()} kg"))
+        Text(tr("Eat ~${t.kcalAverage} kcal/day (training ~${t.kcalTrainingDay}, rest ~${t.kcalRestDay})", "Come ~${t.kcalAverage} kcal/dia (treino ~${t.kcalTrainingDay}, descanso ~${t.kcalRestDay})"))
+        Text(tr("Protein ~${t.proteinG} g · Water ${t.waterMl / 1000.0} L", "Proteína ~${t.proteinG} g · Água ${t.waterMl / 1000.0} L"))
+        Text(tr("Steps ${"%,d".format(t.stepGoal)} · Reading ${t.readingMin} min/day", "Passos ${"%,d".format(t.stepGoal)} · Leitura ${t.readingMin} min/dia"))
     }
     InfoCard {
-        Text("Your week", style = MaterialTheme.typography.titleMedium)
+        Text(tr("Your week", "A tua semana"), style = MaterialTheme.typography.titleMedium)
         WeekPlanner.plan(p).forEach { day ->
             Row {
                 Text(day.day.short(), modifier = Modifier.width(48.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -258,7 +260,7 @@ private fun SummaryStep(s: OnboardingState) {
         }
     }
     s.errors.values.firstOrNull()?.let { ErrorText(it) }
-    Hint("Estimates only, not medical advice.")
+    Hint(tr("Estimates only, not medical advice.", "Apenas estimativas, não é aconselhamento médico."))
 }
 
 // ---------- Building blocks ----------
@@ -316,7 +318,7 @@ private fun DayChips(selected: Set<DayOfWeek>, onToggle: (DayOfWeek) -> Unit) {
 @Composable
 private fun TimeButton(time: LocalTime?, onPick: (LocalTime) -> Unit) {
     var open by remember { mutableStateOf(false) }
-    OutlinedButton(onClick = { open = true }) { IconLabel(Icons.Outlined.Schedule, time?.toString() ?: "Set time") }
+    OutlinedButton(onClick = { open = true }) { IconLabel(Icons.Outlined.Schedule, time?.toString() ?: tr("Set time", "Definir hora")) }
     if (open) {
         val state = rememberTimePickerState(time?.hour ?: 19, time?.minute ?: 0, is24Hour = true)
         AlertDialog(
@@ -324,7 +326,7 @@ private fun TimeButton(time: LocalTime?, onPick: (LocalTime) -> Unit) {
             confirmButton = {
                 TextButton(onClick = { onPick(LocalTime.of(state.hour, state.minute)); open = false }) { Text("OK") }
             },
-            dismissButton = { TextButton(onClick = { open = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { open = false }) { Text(tr("Cancel", "Cancelar")) } },
             text = { TimePicker(state) },
         )
     }

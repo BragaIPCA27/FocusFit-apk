@@ -1,5 +1,6 @@
 package com.focusfit.app.ui
 
+import com.focusfit.app.domain.tr
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -26,10 +27,10 @@ class PrivacyActivity : ComponentActivity() {
             FocusFitTheme {
                 Surface(Modifier.fillMaxSize()) {
                     Column(Modifier.safeDrawingPadding().padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text("How FocusFit uses your data", style = MaterialTheme.typography.headlineSmall)
-                        Text("FocusFit only reads your step count. It shows today's steps on your to-do list and raises your step goal week by week.")
-                        Text("Your data stays on this phone. FocusFit has no account, no server and no ads, and it never writes to Health Connect.")
-                        Text("You can remove access at any time in Health Connect settings.")
+                        Text(tr("How FocusFit uses your data", "Como o FocusFit usa os teus dados"), style = MaterialTheme.typography.headlineSmall)
+                        Text(tr("FocusFit only reads your step count. It shows today's steps on your to-do list and raises your step goal week by week.", "O FocusFit só lê a tua contagem de passos. Mostra os passos de hoje na tua lista de tarefas e sobe o teu objetivo de passos semana a semana."))
+                        Text(tr("Your data stays on this phone. FocusFit has no account, no server and no ads, and it never writes to Health Connect.", "Os teus dados ficam neste telemóvel. O FocusFit não tem conta, servidor nem anúncios, e nunca escreve no Health Connect."))
+                        Text(tr("You can remove access at any time in Health Connect settings.", "Podes retirar o acesso quando quiseres nas definições do Health Connect."))
                         Button(onClick = { finish() }) { Text("OK") }
                     }
                 }

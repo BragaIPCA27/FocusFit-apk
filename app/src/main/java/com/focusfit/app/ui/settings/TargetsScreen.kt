@@ -1,4 +1,6 @@
 package com.focusfit.app.ui.settings
+
+import com.focusfit.app.domain.tr
 import androidx.compose.material.icons.outlined.LocalActivity
 import com.focusfit.app.ui.common.SectionTitle
 import androidx.compose.foundation.layout.Arrangement
@@ -38,14 +40,14 @@ fun TargetsScreen(onClose: () -> Unit, vm: TargetsViewModel = hiltViewModel()) {
     LazyColumn(contentPadding = PaddingValues(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(4.dp)) {
-                IconButton(onClick = onClose) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Back") }
-                Text("Your targets", style = MaterialTheme.typography.titleLarge)
+                IconButton(onClick = onClose) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = tr("Back", "Voltar")) }
+                Text(tr("Your targets", "Os teus objetivos"), style = MaterialTheme.typography.titleLarge)
             }
         }
         item {
             Text(
-                "FocusFit calculates these from your profile. Type your own number to override one (for example one from " +
-                    "your nutritionist), or leave it blank to keep the suggestion.",
+                tr("FocusFit calculates these from your profile. Type your own number to override one (for example one from ", "O FocusFit calcula estes valores a partir do teu perfil. Escreve o teu próprio número para substituir um (por exemplo, um dado ") +
+                    tr("your nutritionist), or leave it blank to keep the suggestion.", "pelo teu nutricionista), ou deixa em branco para manter a sugestão."),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 16.dp),
@@ -62,25 +64,25 @@ fun TargetsScreen(onClose: () -> Unit, vm: TargetsViewModel = hiltViewModel()) {
                         placeholder = { Text("${f.suggested}") },
                         suffix = { Text(f.unit) },
                         isError = f.error != null,
-                        supportingText = { Text(f.error ?: if (f.text.isBlank()) "Using suggestion: ${f.suggested}" else "Suggested: ${f.suggested}") },
+                        supportingText = { Text(f.error ?: if (f.text.isBlank()) tr("Using suggestion: ${f.suggested}", "A usar a sugestão: ${f.suggested}") else tr("Suggested: ${f.suggested}", "Sugerido: ${f.suggested}")) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.weight(1f),
                     )
-                    if (f.text.isNotBlank()) TextButton(onClick = { vm.reset(key) }) { Text("Reset") }
+                    if (f.text.isNotBlank()) TextButton(onClick = { vm.reset(key) }) { Text(tr("Reset", "Repor")) }
                 }
             }
         }
         item {
             InfoCard(Modifier.padding(horizontal = 16.dp)) {
-                SectionTitle(Icons.Outlined.LocalActivity, "Free meals per week", style = MaterialTheme.typography.titleSmall)
+                SectionTitle(Icons.Outlined.LocalActivity, tr("Free meals per week", "Refeições livres por semana"), style = MaterialTheme.typography.titleSmall)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     TextButton(onClick = { vm.setFreeMeals(s.freeMealsPerWeek - 1) }) { Text("−") }
                     Text("${s.freeMealsPerWeek}", style = MaterialTheme.typography.titleLarge)
                     TextButton(onClick = { vm.setFreeMeals(s.freeMealsPerWeek + 1) }) { Text("+") }
                 }
                 Text(
-                    "Meals you enjoy without tracking (80/20 rule). 2–3 is a good balance.",
+                    tr("Meals you enjoy without tracking (80/20 rule). 2–3 is a good balance.", "Refeições que desfrutas sem contar (regra 80/20). 2–3 é um bom equilíbrio."),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -88,7 +90,7 @@ fun TargetsScreen(onClose: () -> Unit, vm: TargetsViewModel = hiltViewModel()) {
         }
         item {
             Column(Modifier.padding(horizontal = 16.dp)) {
-                Button(onClick = vm::save, enabled = s.loaded && s.valid, modifier = Modifier.fillMaxWidth()) { Text("Save") }
+                Button(onClick = vm::save, enabled = s.loaded && s.valid, modifier = Modifier.fillMaxWidth()) { Text(tr("Save", "Guardar")) }
             }
         }
     }

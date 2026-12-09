@@ -1,4 +1,6 @@
 package com.focusfit.app.ui.plan
+
+import com.focusfit.app.domain.tr
 import androidx.compose.material.icons.outlined.VideoLibrary
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Shuffle
@@ -69,8 +71,8 @@ fun PlanScreen(onStartRoutine: (String) -> Unit, onExercises: () -> Unit, vm: Pl
 
     Column {
         PrimaryTabRow(selectedTabIndex = tab) {
-            Tab(tab == 0, onClick = { tab = 0 }, text = { Text("Training") })
-            Tab(tab == 1, onClick = { tab = 1 }, text = { Text("Nutrition") })
+            Tab(tab == 0, onClick = { tab = 0 }, text = { Text(tr("Training", "Treino")) })
+            Tab(tab == 1, onClick = { tab = 1 }, text = { Text(tr("Nutrition", "Nutrição")) })
         }
         if (tab == 0) TrainingTab(state, vm, onStartRoutine, onExercises) else NutritionTab(state, vm)
     }
@@ -84,7 +86,7 @@ private fun TrainingTab(state: PlanUiState, vm: PlanViewModel, onStartRoutine: (
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item {
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                listOf("This week", "Next week").forEachIndexed { i, label ->
+                listOf(tr("This week", "Esta semana"), tr("Next week", "Próxima semana")).forEachIndexed { i, label ->
                     SegmentedButton(
                         selected = state.weekOffset == i,
                         onClick = { vm.showWeek(i) },
@@ -101,18 +103,18 @@ private fun TrainingTab(state: PlanUiState, vm: PlanViewModel, onStartRoutine: (
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         "${date.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault())} ${date.dayOfMonth}" +
-                            if (isToday) " · today" else "",
+                            if (isToday) tr(" · today", " · hoje") else "",
                         fontWeight = FontWeight.Bold,
                         color = if (isToday) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.weight(1f),
                     )
                     if (day.workMode == WorkMode.OFFICE) {
-                        Text("Office", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.tertiary)
+                        Text(tr("Office", "Escritório"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.tertiary)
                     }
-                    IconButton(onClick = { addingTo = date }) { Icon(Icons.Outlined.Add, contentDescription = "Add a session on $date") }
+                    IconButton(onClick = { addingTo = date }) { Icon(Icons.Outlined.Add, contentDescription = tr("Add a session on $date", "Adicionar uma sessão a $date")) }
                 }
                 if (day.sessions.isEmpty()) {
-                    Text("Free day", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(tr("Free day", "Dia livre"), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 day.sessions.forEach { s ->
                     SessionRow(
@@ -130,27 +132,27 @@ private fun TrainingTab(state: PlanUiState, vm: PlanViewModel, onStartRoutine: (
                             color = MaterialTheme.colorScheme.tertiary,
                             modifier = Modifier.weight(1f),
                         )
-                        TextButton(onClick = { vm.undo(c) }) { Text("Undo") }
+                        TextButton(onClick = { vm.undo(c) }) { Text(tr("Undo", "Anular")) }
                     }
                 }
             }
         }
         if (state.weekHasChanges) {
             item {
-                TextButton(onClick = vm::resetWeek) { Text("Reset this week to your usual plan") }
+                TextButton(onClick = vm::resetWeek) { Text(tr("Reset this week to your usual plan", "Repor esta semana no plano habitual")) }
             }
         }
         item {
             Text(
-                "Changes here only affect that week. To change your usual week, edit your sports in Profile.",
+                tr("Changes here only affect that week. To change your usual week, edit your sports in Profile.", "As alterações aqui só afetam essa semana. Para mudar a tua semana habitual, edita os teus desportos no Perfil."),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         item {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
-                Text("Home routines", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                TextButton(onClick = onExercises) { IconLabel(Icons.Outlined.VideoLibrary, "Exercises & videos") }
+                Text(tr("Home routines", "Rotinas em casa"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                TextButton(onClick = onExercises) { IconLabel(Icons.Outlined.VideoLibrary, tr("Exercises & videos", "Exercícios e vídeos")) }
             }
         }
         items(ROUTINES, key = { it.first }) { (id, name, desc) ->
@@ -162,15 +164,15 @@ private fun TrainingTab(state: PlanUiState, vm: PlanViewModel, onStartRoutine: (
                         Text(desc, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         val level = ls?.level ?: 1
                         Text(
-                            "Level $level" + when {
-                                ls?.isMax == true -> " · max"
-                                else -> " · ${ls?.easySessions ?: 0}/${Progression.SESSIONS_TO_LEVEL_UP} to level ${level + 1}"
+                            tr("Level $level", "Nível $level") + when {
+                                ls?.isMax == true -> tr(" · max", " · máximo")
+                                else -> tr(" · ${ls?.easySessions ?: 0}/${Progression.SESSIONS_TO_LEVEL_UP} to level ${level + 1}", " · ${ls?.easySessions ?: 0}/${Progression.SESSIONS_TO_LEVEL_UP} para o nível ${level + 1}")
                             },
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.primary,
                         )
                     }
-                    FilledTonalButton(onClick = { onStartRoutine(id) }) { IconLabel(Icons.Outlined.PlayArrow, "Start") }
+                    FilledTonalButton(onClick = { onStartRoutine(id) }) { IconLabel(Icons.Outlined.PlayArrow, tr("Start", "Começar")) }
                 }
             }
         }
@@ -179,7 +181,7 @@ private fun TrainingTab(state: PlanUiState, vm: PlanViewModel, onStartRoutine: (
     addingTo?.let { date ->
         AlertDialog(
             onDismissRequest = { addingTo = null },
-            title = { Text("Add on ${date.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.getDefault())}") },
+            title = { Text(tr("Add on ${date.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.getDefault())}", "Adicionar a ${date.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.getDefault())}")) },
             text = {
                 Column {
                     state.addable.forEach { s ->
@@ -190,13 +192,13 @@ private fun TrainingTab(state: PlanUiState, vm: PlanViewModel, onStartRoutine: (
                 }
             },
             confirmButton = {},
-            dismissButton = { TextButton(onClick = { addingTo = null }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { addingTo = null }) { Text(tr("Cancel", "Cancelar")) } },
         )
     }
     moving?.let { (from, session) ->
         AlertDialog(
             onDismissRequest = { moving = null },
-            title = { Text("Move ${session.title} to…") },
+            title = { Text(tr("Move ${session.title} to…", "Mover ${session.title} para…")) },
             text = {
                 Column {
                     state.week.mapNotNull { it.date }.filter { it != from }.forEach { d ->
@@ -210,7 +212,7 @@ private fun TrainingTab(state: PlanUiState, vm: PlanViewModel, onStartRoutine: (
                 }
             },
             confirmButton = {},
-            dismissButton = { TextButton(onClick = { moving = null }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { moving = null }) { Text(tr("Cancel", "Cancelar")) } },
         )
     }
 }
@@ -222,13 +224,13 @@ private fun SessionRow(s: PlannedSession, onStart: (() -> Unit)?, onSkip: (() ->
     val dur = if (s.durationMin > 0) " · ${s.durationMin}′" else ""
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text("${s.emoji} ${s.title}$time$dur", modifier = Modifier.weight(1f))
-        if (onStart != null) IconButton(onClick = onStart) { Icon(Icons.Outlined.PlayArrow, contentDescription = "Start ${s.title}") }
+        if (onStart != null) IconButton(onClick = onStart) { Icon(Icons.Outlined.PlayArrow, contentDescription = tr("Start ${s.title}", "Começar ${s.title}")) }
         if (onSkip != null || onMove != null) {
             Box {
-                IconButton(onClick = { menu = true }) { Icon(Icons.Outlined.MoreVert, contentDescription = "Options for ${s.title}") }
+                IconButton(onClick = { menu = true }) { Icon(Icons.Outlined.MoreVert, contentDescription = tr("Options for ${s.title}", "Opções para ${s.title}")) }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                    onMove?.let { DropdownMenuItem(text = { Text("Move to another day") }, onClick = { menu = false; it() }) }
-                    onSkip?.let { DropdownMenuItem(text = { Text("Skip this week") }, onClick = { menu = false; it() }) }
+                    onMove?.let { DropdownMenuItem(text = { Text(tr("Move to another day", "Mover para outro dia")) }, onClick = { menu = false; it() }) }
+                    onSkip?.let { DropdownMenuItem(text = { Text(tr("Skip this week", "Saltar esta semana")) }, onClick = { menu = false; it() }) }
                 }
             }
         }
@@ -240,10 +242,10 @@ private fun describe(c: PlanChange, state: PlanUiState): String {
     val partner = c.moveGroup?.let { g -> state.profile.planChanges.firstOrNull { it.moveGroup == g && it.id != c.id } }
     val name = c.session?.title ?: c.key.replaceFirstChar { it.uppercase() }
     return when {
-        c.kind == PlanChangeKind.SKIP && partner != null -> "↪ $name moved to ${dayName(partner.date)}"
-        c.kind == PlanChangeKind.ADD && partner != null -> "↩ $name moved here from ${dayName(partner.date)}"
-        c.kind == PlanChangeKind.SKIP -> "✕ $name skipped this week"
-        else -> "＋ $name added"
+        c.kind == PlanChangeKind.SKIP && partner != null -> tr("↪ $name moved to ${dayName(partner.date)}", "↪ $name passou para ${dayName(partner.date)}")
+        c.kind == PlanChangeKind.ADD && partner != null -> tr("↩ $name moved here from ${dayName(partner.date)}", "↩ $name veio de ${dayName(partner.date)}")
+        c.kind == PlanChangeKind.SKIP -> tr("✕ $name skipped this week", "✕ $name saltado esta semana")
+        else -> tr("＋ $name added", "＋ $name adicionado")
     }
 }
 
@@ -254,73 +256,73 @@ private fun NutritionTab(state: PlanUiState, vm: PlanViewModel) {
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item {
             InfoCard {
-                Text("Today", style = MaterialTheme.typography.titleMedium)
+                Text(tr("Today", "Hoje"), style = MaterialTheme.typography.titleMedium)
                 val kcal = if (todayPlan.isTrainingDay) t.kcalTrainingDay else t.kcalRestDay
-                Text("${if (todayPlan.isTrainingDay) "Training day" else "Light day"}: ~$kcal kcal · ~${t.proteinG} g protein")
+                Text(tr("${if (todayPlan.isTrainingDay) "Training day" else "Light day"}: ~$kcal kcal · ~${t.proteinG} g protein", "${if (todayPlan.isTrainingDay) "Dia de treino" else "Dia leve"}: ~$kcal kcal · ~${t.proteinG} g de proteína"))
                 Text(
-                    "Average ~${t.kcalAverage} kcal · Fat ~${t.fatG} g · Carbs ~${t.carbsG} g",
+                    tr("Average ~${t.kcalAverage} kcal · Fat ~${t.fatG} g · Carbs ~${t.carbsG} g", "Média ~${t.kcalAverage} kcal · Gordura ~${t.fatG} g · Hidratos ~${t.carbsG} g"),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
-        item { Text("Meal ideas for today", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 4.dp)) }
+        item { Text(tr("Meal ideas for today", "Ideias de refeições para hoje"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 4.dp)) }
         items(state.meals, key = { it.type }) { slot ->
             InfoCard {
                 Text(slot.label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
                 val meal = slot.meal
                 if (meal == null) {
-                    Text("No ideas left. Show hidden meals below.")
+                    Text(tr("No ideas left. Show hidden meals below.", "Não há mais ideias. Mostra as refeições escondidas abaixo."))
                 } else {
                     Text(meal.name, style = MaterialTheme.typography.bodyLarge)
-                    Text("~${meal.proteinG} g protein", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(tr("~${meal.proteinG} g protein", "~${meal.proteinG} g de proteína"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Row {
-                        if (slot.options > 1) TextButton(onClick = { vm.shuffle(slot.type) }) { IconLabel(Icons.Outlined.Shuffle, "Another idea") }
-                        TextButton(onClick = { vm.hide(meal) }) { IconLabel(Icons.Outlined.ThumbDown, "Not for me") }
+                        if (slot.options > 1) TextButton(onClick = { vm.shuffle(slot.type) }) { IconLabel(Icons.Outlined.Shuffle, tr("Another idea", "Outra ideia")) }
+                        TextButton(onClick = { vm.hide(meal) }) { IconLabel(Icons.Outlined.ThumbDown, tr("Not for me", "Não é para mim")) }
                     }
                 }
             }
         }
         if (state.hiddenCount > 0) {
             item {
-                TextButton(onClick = vm::unhideAll) { Text("Show ${state.hiddenCount} hidden meal(s) again") }
+                TextButton(onClick = vm::unhideAll) { Text(tr("Show ${state.hiddenCount} hidden meal(s) again", "Voltar a mostrar ${state.hiddenCount} refeição(ões) escondida(s)")) }
             }
         }
         item {
             InfoCard {
-                SectionTitle(Icons.Outlined.LocalActivity, "Free meals this week")
-                Text("${state.freeMealsLeft} of ${state.freeMealsPerWeek} left. Enjoy them, no guilt (80/20 rule).")
+                SectionTitle(Icons.Outlined.LocalActivity, tr("Free meals this week", "Refeições livres esta semana"))
+                Text(tr("${state.freeMealsLeft} of ${state.freeMealsPerWeek} left. Enjoy them, no guilt (80/20 rule).", "Restam ${state.freeMealsLeft} de ${state.freeMealsPerWeek}. Aproveita sem culpa (regra 80/20)."))
                 if (state.freeMealsUsed.isNotEmpty()) {
                     Text(
-                        "Used: " + state.freeMealsUsed.joinToString { it.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault()) },
+                        tr("Used: ", "Usadas: ") + state.freeMealsUsed.joinToString { it.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault()) },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
-                    Button(onClick = vm::useFreeMeal, enabled = state.freeMealsLeft > 0) { Text("Use one") }
-                    if (state.freeMealsUsed.isNotEmpty()) OutlinedButton(onClick = vm::undoFreeMeal) { Text("Undo") }
+                    Button(onClick = vm::useFreeMeal, enabled = state.freeMealsLeft > 0) { Text(tr("Use one", "Usar uma")) }
+                    if (state.freeMealsUsed.isNotEmpty()) OutlinedButton(onClick = vm::undoFreeMeal) { Text(tr("Undo", "Anular")) }
                 }
             }
         }
         item {
             InfoCard {
-                SectionTitle(Icons.Outlined.Restaurant, "Plate method")
-                Text("½ vegetables · ¼ protein (a palm) · ¼ carbs (a fist) · a thumb of fat")
+                SectionTitle(Icons.Outlined.Restaurant, tr("Plate method", "Método do prato"))
+                Text(tr("½ vegetables · ¼ protein (a palm) · ¼ carbs (a fist) · a thumb of fat", "½ legumes · ¼ proteína (uma palma) · ¼ hidratos (um punho) · um polegar de gordura"))
             }
         }
         item {
             InfoCard {
-                SectionTitle(Icons.Outlined.FitnessCenter, "Around training")
-                Text("Carb + protein snack 2–3 h before. ~40 g protein at the meal after.")
+                SectionTitle(Icons.Outlined.FitnessCenter, tr("Around training", "À volta do treino"))
+                Text(tr("Carb + protein snack 2–3 h before. ~40 g protein at the meal after.", "Lanche com hidratos e proteína 2–3 h antes. ~40 g de proteína na refeição a seguir."))
             }
         }
     }
 }
 
 private val ROUTINES = listOf(
-    Triple(WeekPlanner.CORE_A, "Core A · stability", "Dead bug, plank, side plank, bird dog, bridge · ~15 min"),
-    Triple(WeekPlanner.CORE_B, "Core B · power & rotation", "Combat-focused circuit · ~15 min"),
-    Triple(WeekPlanner.MOBILITY, "Mobility", "Hips, spine, thoracic · ~10 min"),
-    Triple("quick_core", "Quick Core", "When you're short on time · 5 min"),
+    Triple(WeekPlanner.CORE_A, tr("Core A · stability", "Core A · estabilidade"), tr("Dead bug, plank, side plank, bird dog, bridge · ~15 min", "Dead bug, prancha, prancha lateral, bird dog, ponte · ~15 min")),
+    Triple(WeekPlanner.CORE_B, tr("Core B · power & rotation", "Core B · potência e rotação"), tr("Combat-focused circuit · ~15 min", "Circuito focado em combate · ~15 min")),
+    Triple(WeekPlanner.MOBILITY, tr("Mobility", "Mobilidade"), tr("Hips, spine, thoracic · ~10 min", "Ancas, coluna, torácica · ~10 min")),
+    Triple("quick_core", tr("Quick Core", "Core Rápido"), tr("When you're short on time · 5 min", "Para quando tens pouco tempo · 5 min")),
 )

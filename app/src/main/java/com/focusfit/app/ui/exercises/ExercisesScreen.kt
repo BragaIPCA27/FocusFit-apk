@@ -1,4 +1,6 @@
 package com.focusfit.app.ui.exercises
+
+import com.focusfit.app.domain.tr
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.PlayCircle
 import androidx.compose.material.icons.outlined.Search
@@ -44,11 +46,11 @@ fun ExercisesScreen(onClose: () -> Unit, vm: ExercisesViewModel = hiltViewModel(
     LazyColumn(contentPadding = PaddingValues(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(4.dp)) {
-                IconButton(onClick = onClose) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Back") }
-                Text("Exercise library", style = MaterialTheme.typography.titleLarge)
+                IconButton(onClick = onClose) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = tr("Back", "Voltar")) }
+                Text(tr("Exercise library", "Biblioteca de exercícios"), style = MaterialTheme.typography.titleLarge)
             }
         }
-        listOf("Core" to s.core, "Mobility" to s.mobility).forEach { (title, list) ->
+        listOf(tr("Core", "Core") to s.core, tr("Mobility", "Mobilidade") to s.mobility).forEach { (title, list) ->
             item(key = title) {
                 Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 16.dp, top = 8.dp))
             }
@@ -59,8 +61,8 @@ fun ExercisesScreen(onClose: () -> Unit, vm: ExercisesViewModel = hiltViewModel(
                     Text(
                         listOfNotNull(
                             e.focus.replace('-', ' '),
-                            e.seconds?.let { "${it}s" } ?: e.reps?.let { "$it reps" },
-                            "per side".takeIf { e.perSide },
+                            e.seconds?.let { "${it}s" } ?: e.reps?.let { tr("$it reps", "$it repetições") },
+                            tr("per side", "por lado").takeIf { e.perSide },
                             e.equipment.takeIf { it != "none" },
                         ).joinToString(" · "),
                         style = MaterialTheme.typography.bodySmall,
@@ -68,15 +70,15 @@ fun ExercisesScreen(onClose: () -> Unit, vm: ExercisesViewModel = hiltViewModel(
                     )
                     e.cues.forEach { Bullet(Icons.Outlined.Check, it, style = MaterialTheme.typography.bodySmall) }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        FilledTonalButton(onClick = { watching = item }) { if (item.videoId != null) IconLabel(Icons.Outlined.PlayCircle, "Watch") else IconLabel(Icons.Outlined.Search, "Find video") }
-                        TextButton(onClick = { editing = item }) { Text(if (item.isPersonalVideo) "My video" else "Use my video") }
+                        FilledTonalButton(onClick = { watching = item }) { if (item.videoId != null) IconLabel(Icons.Outlined.PlayCircle, tr("Watch", "Ver")) else IconLabel(Icons.Outlined.Search, tr("Find video", "Procurar vídeo")) }
+                        TextButton(onClick = { editing = item }) { Text(if (item.isPersonalVideo) tr("My video", "O meu vídeo") else tr("Use my video", "Usar o meu vídeo")) }
                     }
                 }
             }
         }
         item {
             Text(
-                "Videos stream from YouTube (internet needed). Prefer another demo? Paste any YouTube link with \"Use my video\".",
+                tr("Videos stream from YouTube (internet needed). Prefer another demo? Paste any YouTube link with \"Use my video\".", "Os vídeos vêm do YouTube (é precisa internet). Preferes outra demonstração? Cola qualquer link do YouTube em \"Usar o meu vídeo\"."),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 16.dp),
@@ -90,27 +92,27 @@ fun ExercisesScreen(onClose: () -> Unit, vm: ExercisesViewModel = hiltViewModel(
         var error by remember(item) { mutableStateOf(false) }
         AlertDialog(
             onDismissRequest = { editing = null },
-            title = { Text("Video for ${item.exercise.name}") },
+            title = { Text(tr("Video for ${item.exercise.name}", "Vídeo para ${item.exercise.name}")) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Paste a YouTube link (watch, youtu.be or Shorts).")
+                    Text(tr("Paste a YouTube link (watch, youtu.be or Shorts).", "Cola um link do YouTube (watch, youtu.be ou Shorts)."))
                     OutlinedTextField(
                         value = link,
                         onValueChange = { link = it; error = false },
                         singleLine = true,
                         isError = error,
-                        supportingText = { if (error) Text("That isn't a YouTube link") },
+                        supportingText = { if (error) Text(tr("That isn't a YouTube link", "Isso não é um link do YouTube")) },
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
             },
             confirmButton = {
-                TextButton(onClick = { if (vm.setVideo(item.exercise.id, link)) editing = null else error = true }) { Text("Save") }
+                TextButton(onClick = { if (vm.setVideo(item.exercise.id, link)) editing = null else error = true }) { Text(tr("Save", "Guardar")) }
             },
             dismissButton = {
                 Row {
-                    if (item.isPersonalVideo) TextButton(onClick = { vm.useDefaultVideo(item.exercise.id); editing = null }) { Text("Use default") }
-                    TextButton(onClick = { editing = null }) { Text("Cancel") }
+                    if (item.isPersonalVideo) TextButton(onClick = { vm.useDefaultVideo(item.exercise.id); editing = null }) { Text(tr("Use default", "Usar o predefinido")) }
+                    TextButton(onClick = { editing = null }) { Text(tr("Cancel", "Cancelar")) }
                 }
             },
         )

@@ -7,6 +7,10 @@ plugins {
 }
 
 android {
+    // Lists English and Portuguese for Android 13+'s per-app language setting.
+    androidResources {
+        generateLocaleConfig = true
+    }
     namespace = "com.focusfit.app"
     compileSdk = 36
 
@@ -72,4 +76,10 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.tooling)
 
     testImplementation(libs.junit)
+}
+
+// The rules' tests check English text, whatever the computer's language is.
+tasks.withType<Test>().configureEach {
+    systemProperty("user.language", "en")
+    systemProperty("user.country", "US")
 }

@@ -1,6 +1,8 @@
 @file:OptIn(ExperimentalMaterial3Api::class)
 
 package com.focusfit.app.ui.common
+
+import com.focusfit.app.domain.tr
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.AlertDialog
@@ -27,7 +29,7 @@ fun TimePickerButton(time: LocalTime, onPick: (LocalTime) -> Unit) {
         AlertDialog(
             onDismissRequest = { open = false },
             confirmButton = { TextButton(onClick = { onPick(LocalTime.of(state.hour, state.minute)); open = false }) { Text("OK") } },
-            dismissButton = { TextButton(onClick = { open = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { open = false }) { Text(tr("Cancel", "Cancelar")) } },
             text = { TimePicker(state) },
         )
     }

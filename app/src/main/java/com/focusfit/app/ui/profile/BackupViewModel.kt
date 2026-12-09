@@ -1,5 +1,6 @@
 package com.focusfit.app.ui.profile
 
+import com.focusfit.app.domain.tr
 import android.net.Uri
 import android.util.Log
 import androidx.lifecycle.ViewModel
@@ -21,9 +22,9 @@ class BackupViewModel @Inject constructor(private val backups: BackupRepository)
 
     val suggestedFileName: String get() = "focusfit-backup-${LocalDate.now()}.json"
 
-    fun export(uri: Uri) = run("Backup saved", "Couldn't save the backup") { backups.export(uri) }
+    fun export(uri: Uri) = run(tr("Backup saved", "Cópia de segurança guardada"), tr("Couldn't save the backup", "Não foi possível guardar a cópia de segurança")) { backups.export(uri) }
 
-    fun import(uri: Uri) = run("Data restored", "Couldn't restore that file") { backups.import(uri) }
+    fun import(uri: Uri) = run(tr("Data restored", "Dados restaurados"), tr("Couldn't restore that file", "Não foi possível restaurar esse ficheiro")) { backups.import(uri) }
 
     fun clearMessage() { _message.value = null }
 

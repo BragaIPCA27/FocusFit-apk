@@ -1,5 +1,6 @@
 package com.focusfit.app.ui.settings
 
+import com.focusfit.app.domain.tr
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.focusfit.app.data.ProfileRepository
@@ -21,7 +22,7 @@ data class TargetField(val label: String, val unit: String, val suggested: Int, 
     val value: Int? get() = text.trim().toIntOrNull()
     val error: String? get() = when {
         text.isBlank() -> null
-        value == null || value!! !in range -> "Between ${range.first} and ${range.last}"
+        value == null || value!! !in range -> tr("Between ${range.first} and ${range.last}", "Entre ${range.first} e ${range.last}")
         else -> null
     }
 }
@@ -53,11 +54,11 @@ class TargetsViewModel @Inject constructor(private val profiles: ProfileReposito
             _state.value = TargetsUiState(
                 loaded = true,
                 fields = mapOf(
-                    TargetKey.KCAL to TargetField("Calories (daily average)", "kcal", s.kcalAverage, HealthCalculator.KCAL_RANGE, text(o.kcal)),
-                    TargetKey.PROTEIN to TargetField("Protein", "g", s.proteinG, HealthCalculator.PROTEIN_RANGE, text(o.proteinG)),
-                    TargetKey.WATER to TargetField("Water (rest days; +500 on training days)", "ml", s.waterMl, HealthCalculator.WATER_RANGE, text(o.waterMl)),
-                    TargetKey.STEPS to TargetField("Steps (fixed; turns off weekly increase)", "steps", s.stepGoal, HealthCalculator.STEPS_RANGE, text(o.steps)),
-                    TargetKey.READING to TargetField("Reading", "min", s.readingMin, HealthCalculator.READING_RANGE, text(o.readingMin)),
+                    TargetKey.KCAL to TargetField(tr("Calories (daily average)", "Calorias (média diária)"), "kcal", s.kcalAverage, HealthCalculator.KCAL_RANGE, text(o.kcal)),
+                    TargetKey.PROTEIN to TargetField(tr("Protein", "Proteína"), "g", s.proteinG, HealthCalculator.PROTEIN_RANGE, text(o.proteinG)),
+                    TargetKey.WATER to TargetField(tr("Water (rest days; +500 on training days)", "Água (dias de descanso; +500 em dias de treino)"), "ml", s.waterMl, HealthCalculator.WATER_RANGE, text(o.waterMl)),
+                    TargetKey.STEPS to TargetField(tr("Steps (fixed; turns off weekly increase)", "Passos (fixo; desliga o aumento semanal)"), tr("steps", "passos"), s.stepGoal, HealthCalculator.STEPS_RANGE, text(o.steps)),
+                    TargetKey.READING to TargetField(tr("Reading", "Leitura"), "min", s.readingMin, HealthCalculator.READING_RANGE, text(o.readingMin)),
                 ),
                 freeMealsPerWeek = profile.freeMealsPerWeek,
             )

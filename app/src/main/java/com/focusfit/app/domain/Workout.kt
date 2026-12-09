@@ -14,13 +14,20 @@ data class SessionStep(
     /** Index of the routine step this belongs to (used for swapping exercises). */
     val routineStepIndex: Int,
 ) {
-    val title: String get() = if (isRest) "Rest" else exercise!!.name + (sideLabel?.let { " · $it" } ?: "")
+    val title: String get() = if (isRest) tr("Rest", "Descanso") else exercise!!.name + (sideLabel?.let { " · " + sideName(it) } ?: "")
     val amount: String
         get() = when {
             seconds != null -> "$seconds s"
-            reps != null -> "$reps reps" + if (exercise?.perSide == true) " per side" else ""
+            reps != null -> tr("$reps reps", "$reps repetições") + if (exercise?.perSide == true) tr(" per side", " por lado") else ""
             else -> ""
         }
+}
+
+/** "left"/"right" are kept as keys in [SessionStep.sideLabel]; this is how they are shown. */
+private fun sideName(side: String) = when (side) {
+    "left" -> tr("left", "esquerdo")
+    "right" -> tr("right", "direito")
+    else -> side
 }
 
 /** A completed session. */
@@ -120,7 +127,7 @@ object SessionBuilder {
             val rounds = Progression.rounds(routine, level)
             for (r in 1..rounds) {
                 routine.steps.indices.forEach { i ->
-                    work(i, "Round $r of $rounds")
+                    work(i, tr("Round $r of $rounds", "Ronda $r de $rounds"))
                     if (i < routine.steps.lastIndex) rest(routine.restBetweenExercisesSec, i)
                 }
                 if (r < rounds) rest(routine.restBetweenRoundsSec, routine.steps.lastIndex)
@@ -128,7 +135,7 @@ object SessionBuilder {
         } else {
             routine.steps.forEachIndexed { i, rs ->
                 for (set in 1..rs.sets) {
-                    work(i, "Set $set of ${rs.sets}")
+                    work(i, tr("Set $set of ${rs.sets}", "Série $set de ${rs.sets}"))
                     if (set < rs.sets) rest(routine.restBetweenSetsSec, i)
                 }
                 if (i < routine.steps.lastIndex) rest(routine.restBetweenExercisesSec, i)

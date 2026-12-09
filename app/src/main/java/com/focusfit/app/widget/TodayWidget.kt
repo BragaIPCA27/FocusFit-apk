@@ -1,5 +1,6 @@
 package com.focusfit.app.widget
 
+import com.focusfit.app.domain.tr
 import android.content.Context
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -63,20 +64,20 @@ class TodayWidget : GlanceAppWidget() {
                         .clickable(actionStartActivity<MainActivity>()),
                 ) {
                     Text(
-                        "FocusFit · Today",
+                        tr("FocusFit · Today", "FocusFit · Hoje"),
                         style = TextStyle(fontWeight = FontWeight.Bold, fontSize = 14.sp, color = GlanceTheme.colors.onSurface),
                     )
                     if (!data.onboarded) {
-                        Text("Open the app to set up your plan.", style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant))
+                        Text(tr("Open the app to set up your plan.", "Abre a app para criares o teu plano."), style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant))
                         return@Column
                     }
                     Text(
-                        "${data.done}/${data.total} done" + if (data.streak > 0) " · 🔥 ${data.streak}" else "",
+                        tr("${data.done}/${data.total} done", "${data.done}/${data.total} feitas") + if (data.streak > 0) " · 🔥 ${data.streak}" else "",
                         style = TextStyle(fontSize = 20.sp, fontWeight = FontWeight.Bold, color = GlanceTheme.colors.primary),
                     )
                     Spacer(GlanceModifier.height(4.dp))
                     if (data.next.isEmpty()) {
-                        Text("All done today 🎉", style = TextStyle(color = GlanceTheme.colors.onSurface))
+                        Text(tr("All done today 🎉", "Tudo feito hoje 🎉"), style = TextStyle(color = GlanceTheme.colors.onSurface))
                     } else {
                         data.next.forEach { Text("• $it", maxLines = 1, style = TextStyle(fontSize = 13.sp, color = GlanceTheme.colors.onSurface)) }
                     }

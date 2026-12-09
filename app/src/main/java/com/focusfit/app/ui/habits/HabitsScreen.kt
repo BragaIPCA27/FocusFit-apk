@@ -1,6 +1,8 @@
 @file:OptIn(ExperimentalLayoutApi::class)
 
 package com.focusfit.app.ui.habits
+
+import com.focusfit.app.domain.tr
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.automirrored.outlined.DirectionsWalk
 import androidx.compose.material.icons.outlined.PlayArrow
@@ -82,10 +84,10 @@ fun HabitsScreen(vm: HabitsViewModel = hiltViewModel()) {
     }
 
     LazyColumn(contentPadding = PaddingValues(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        item { ScreenTitle("Habits") }
+        item { ScreenTitle(tr("Habits", "Hábitos")) }
         item { StepsSection(s, vm) }
         item {
-            SectionTitle(Icons.AutoMirrored.Outlined.MenuBook, "Reading", Modifier.padding(start = 16.dp, top = 8.dp), style = MaterialTheme.typography.titleLarge)
+            SectionTitle(Icons.AutoMirrored.Outlined.MenuBook, tr("Reading", "Leitura"), Modifier.padding(start = 16.dp, top = 8.dp), style = MaterialTheme.typography.titleLarge)
         }
         item { ReadingStatsCard(s) }
         item {
@@ -101,7 +103,7 @@ fun HabitsScreen(vm: HabitsViewModel = hiltViewModel()) {
         }
         item {
             OutlinedButton(onClick = { addingBook = true }, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-                Text("+ Add a book")
+                Text(tr("+ Add a book", "+ Adicionar um livro"))
             }
         }
     }
@@ -126,12 +128,12 @@ private fun StepsSection(s: HabitsUiState, vm: HabitsViewModel) {
         vm.refresh()
     }
     InfoCard(Modifier.padding(horizontal = 16.dp)) {
-        SectionTitle(Icons.AutoMirrored.Outlined.DirectionsWalk, "Steps", style = MaterialTheme.typography.titleLarge)
+        SectionTitle(Icons.AutoMirrored.Outlined.DirectionsWalk, tr("Steps", "Passos"), style = MaterialTheme.typography.titleLarge)
         when {
             s.steps.status != HealthConnectStatus.AVAILABLE -> {
                 Text(
-                    if (s.steps.status == HealthConnectStatus.NEEDS_UPDATE) "Health Connect needs an update to share your steps."
-                    else "Install Health Connect (free, from Google) to see your steps here automatically.",
+                    if (s.steps.status == HealthConnectStatus.NEEDS_UPDATE) tr("Health Connect needs an update to share your steps.", "O Health Connect precisa de uma atualização para partilhar os teus passos.")
+                    else tr("Install Health Connect (free, from Google) to see your steps here automatically.", "Instala o Health Connect (gratuito, da Google) para veres aqui os teus passos automaticamente."),
                 )
                 Button(onClick = {
                     val id = "com.google.android.apps.healthdata"
@@ -140,16 +142,16 @@ private fun StepsSection(s: HabitsUiState, vm: HabitsViewModel) {
                     } catch (_: ActivityNotFoundException) {
                         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=$id")))
                     }
-                }) { Text(if (s.steps.status == HealthConnectStatus.NEEDS_UPDATE) "Update" else "Install") }
+                }) { Text(if (s.steps.status == HealthConnectStatus.NEEDS_UPDATE) tr("Update", "Atualizar") else tr("Install", "Instalar")) }
             }
             !s.steps.connected -> {
-                Text("Let FocusFit read your step count from Health Connect. Read-only, and it stays on your phone.")
-                Button(onClick = { permissionLauncher.launch(vm.healthPermissions) }) { Text("Connect") }
+                Text(tr("Let FocusFit read your step count from Health Connect. Read-only, and it stays on your phone.", "Deixa o FocusFit ler a tua contagem de passos do Health Connect. Só leitura, e fica no teu telemóvel."))
+                Button(onClick = { permissionLauncher.launch(vm.healthPermissions) }) { Text(tr("Connect", "Ligar")) }
             }
             else -> {
                 Row(verticalAlignment = Alignment.Bottom) {
                     Text("%,d".format(s.steps.today), style = MaterialTheme.typography.displaySmall)
-                    Text(" / %,d today".format(s.stepGoal), modifier = Modifier.padding(bottom = 6.dp))
+                    Text(tr(" / %,d today", " / %,d hoje").format(s.stepGoal), modifier = Modifier.padding(bottom = 6.dp))
                 }
                 LinearProgressIndicator(
                     progress = { (s.steps.today.toFloat() / s.stepGoal).coerceAtMost(1f) },
@@ -161,7 +163,7 @@ private fun StepsSection(s: HabitsUiState, vm: HabitsViewModel) {
             WeekBars(s.steps.week, s.stepGoal)
         }
         Text(
-            "Your goal goes up by 1,000 each week you hit it on 5+ days, up to 10,000.",
+            tr("Your goal goes up by 1,000 each week you hit it on 5+ days, up to 10,000.", "O teu objetivo sobe 1000 em cada semana em que o cumpres em 5 ou mais dias, até 10 000."),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -199,17 +201,17 @@ private fun WeekBars(week: List<Pair<java.time.LocalDate, Int>>, goal: Int) {
 private fun ReadingStatsCard(s: HabitsUiState) {
     val st = s.stats
     InfoCard(Modifier.padding(horizontal = 16.dp)) {
-        Text("Today: ${st.todayMinutes} / ${s.readingTargetMin} min" + if (st.todayMinutes >= s.readingTargetMin) " · done" else "")
+        Text(tr("Today: ${st.todayMinutes} / ${s.readingTargetMin} min", "Hoje: ${st.todayMinutes} / ${s.readingTargetMin} min") + if (st.todayMinutes >= s.readingTargetMin) tr(" · done", " · feito") else "")
         LinearProgressIndicator(
             progress = { (st.todayMinutes.toFloat() / s.readingTargetMin).coerceAtMost(1f) },
             modifier = Modifier.fillMaxWidth(),
             color = MaterialTheme.colorScheme.tertiary,
         )
         FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.padding(top = 4.dp)) {
-            Stat("${st.weekMinutes} min", "this week")
-            Stat("${st.monthPages}", "pages this month")
-            Stat("${st.booksThisYear}", "books this year")
-            Stat("${st.streak}", "day streak")
+            Stat(tr("${st.weekMinutes} min", "${st.weekMinutes} min"), tr("this week", "esta semana"))
+            Stat("${st.monthPages}", tr("pages this month", "páginas este mês"))
+            Stat("${st.booksThisYear}", tr("books this year", "livros este ano"))
+            Stat("${st.streak}", tr("day streak", "dias seguidos"))
         }
     }
 }
@@ -236,11 +238,11 @@ private fun ReadingTimerCard(startedAt: Long?, onStart: () -> Unit, onStop: () -
             if (startedAt != null) {
                 val sec = ((now - startedAt) / 1000).coerceAtLeast(0)
                 Text("%d:%02d".format(sec / 60, sec % 60), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
-                Button(onClick = onStop) { Text("Stop & log") }
+                Button(onClick = onStop) { Text(tr("Stop & log", "Parar e registar")) }
             } else {
-                Text("Reading now?", modifier = Modifier.weight(1f))
-                Button(onClick = onStart) { IconLabel(Icons.Outlined.PlayArrow, "Timer") }
-                OutlinedButton(onClick = onLog) { Text("Log") }
+                Text(tr("Reading now?", "A ler agora?"), modifier = Modifier.weight(1f))
+                Button(onClick = onStart) { IconLabel(Icons.Outlined.PlayArrow, tr("Timer", "Cronómetro")) }
+                OutlinedButton(onClick = onLog) { Text(tr("Log", "Registar")) }
             }
         }
     }
@@ -253,13 +255,13 @@ private fun BookCard(b: Book, onFinish: () -> Unit, onDelete: () -> Unit) {
             Column(Modifier.weight(1f)) {
                 Text(b.title, style = MaterialTheme.typography.titleSmall)
                 Text(
-                    if (b.isFinished) "Finished ${b.finishedOn?.shortLabel()}" else "Page ${b.currentPage} of ${b.totalPages} · ${(b.progress * 100).toInt()}%",
+                    if (b.isFinished) tr("Finished ${b.finishedOn?.shortLabel()}", "Terminado ${b.finishedOn?.shortLabel()}") else tr("Page ${b.currentPage} of ${b.totalPages} · ${(b.progress * 100).toInt()}%", "Página ${b.currentPage} de ${b.totalPages} · ${(b.progress * 100).toInt()}%"),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            if (!b.isFinished) TextButton(onClick = onFinish) { Text("Finished") }
-            IconButton(onClick = onDelete) { Icon(Icons.Outlined.Delete, contentDescription = "Delete ${b.title}") }
+            if (!b.isFinished) TextButton(onClick = onFinish) { Text(tr("Finished", "Terminado")) }
+            IconButton(onClick = onDelete) { Icon(Icons.Outlined.Delete, contentDescription = tr("Delete ${b.title}", "Apagar ${b.title}")) }
         }
         if (!b.isFinished) LinearProgressIndicator(progress = { b.progress }, modifier = Modifier.fillMaxWidth())
     }
@@ -275,22 +277,22 @@ private fun LogReadingDialog(prefillMinutes: Int, books: List<Book>, onDismiss: 
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Log reading") },
+        title = { Text(tr("Log reading", "Registar leitura")) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                NumberInput("Minutes", minutes) { minutes = it }
-                NumberInput("Pages read", pages) { pages = it }
+                NumberInput(tr("Minutes", "Minutos"), minutes) { minutes = it }
+                NumberInput(tr("Pages read", "Páginas lidas"), pages) { pages = it }
                 if (books.isNotEmpty()) {
-                    Text("Book", style = MaterialTheme.typography.labelLarge)
+                    Text(tr("Book", "Livro"), style = MaterialTheme.typography.labelLarge)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         books.forEach { b -> FilterChip(selected = book == b.id, onClick = { book = b.id }, label = { Text(b.title, maxLines = 1) }) }
-                        FilterChip(selected = book == null, onClick = { book = null }, label = { Text("Other") })
+                        FilterChip(selected = book == null, onClick = { book = null }, label = { Text(tr("Other", "Outro")) })
                     }
                 }
             }
         },
-        confirmButton = { TextButton(onClick = { onLog(book, m, p) }, enabled = m > 0 || p > 0) { Text("Save") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        confirmButton = { TextButton(onClick = { onLog(book, m, p) }, enabled = m > 0 || p > 0) { Text(tr("Save", "Guardar")) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Cancel", "Cancelar")) } },
     )
 }
 
@@ -301,15 +303,15 @@ private fun AddBookDialog(onDismiss: () -> Unit, onAdd: (String, Int) -> Unit) {
     val p = pages.toIntOrNull() ?: 0
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Add a book") },
+        title = { Text(tr("Add a book", "Adicionar um livro")) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(title, { if (it.length <= 80) title = it }, label = { Text("Title") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                NumberInput("Total pages", pages) { pages = it }
+                OutlinedTextField(title, { if (it.length <= 80) title = it }, label = { Text(tr("Title", "Título")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                NumberInput(tr("Total pages", "Total de páginas"), pages) { pages = it }
             }
         },
-        confirmButton = { TextButton(onClick = { onAdd(title, p) }, enabled = title.isNotBlank() && p > 0) { Text("Add") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        confirmButton = { TextButton(onClick = { onAdd(title, p) }, enabled = title.isNotBlank() && p > 0) { Text(tr("Add", "Adicionar")) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Cancel", "Cancelar")) } },
     )
 }
 

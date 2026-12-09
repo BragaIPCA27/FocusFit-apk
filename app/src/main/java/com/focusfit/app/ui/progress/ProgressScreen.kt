@@ -1,5 +1,6 @@
 package com.focusfit.app.ui.progress
 
+import com.focusfit.app.domain.tr
 import com.focusfit.app.ui.common.SectionTitle
 import com.focusfit.app.ui.common.Bullet
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -87,18 +88,18 @@ fun ProgressScreen(vm: ProgressViewModel = hiltViewModel()) {
     }
 
     LazyColumn(contentPadding = PaddingValues(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        item { ScreenTitle("Progress") }
+        item { ScreenTitle(tr("Progress", "Progresso")) }
         item { WeightCard(s, onLog = { logging = true }) }
         if (s.weights.size >= 2) item { WeightChart(s) }
         item { HabitsCard(s) }
         s.review?.let { r -> item { ReviewCard(r, s.reviewIsThisWeek) } }
         if (s.weights.isNotEmpty()) {
-            item { Text("Weigh-ins", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 16.dp, top = 8.dp)) }
+            item { Text(tr("Weigh-ins", "Pesagens"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 16.dp, top = 8.dp)) }
             items(s.weights.takeLast(8).reversed(), key = { it.date }) { w ->
                 Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(w.date.shortLabel(), modifier = Modifier.width(110.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text("${w.kg} kg" + (w.waistCm?.let { " · waist $it cm" } ?: ""), modifier = Modifier.weight(1f))
-                    IconButton(onClick = { vm.deleteWeight(w.date); showUndo(deletedMessage) { vm.undoDelete() } }) { Icon(Icons.Outlined.Delete, contentDescription = "Delete weigh-in ${w.date.shortLabel()}") }
+                    Text(tr("${w.kg} kg", "${w.kg} kg") + (w.waistCm?.let { tr(" · waist $it cm", " · cintura $it cm") } ?: ""), modifier = Modifier.weight(1f))
+                    IconButton(onClick = { vm.deleteWeight(w.date); showUndo(deletedMessage) { vm.undoDelete() } }) { Icon(Icons.Outlined.Delete, contentDescription = tr("Delete weigh-in ${w.date.shortLabel()}", "Apagar a pesagem de ${w.date.shortLabel()}")) }
                 }
             }
         }
@@ -116,26 +117,26 @@ fun ProgressScreen(vm: ProgressViewModel = hiltViewModel()) {
 @Composable
 private fun WeightCard(s: ProgressUiState, onLog: () -> Unit) {
     InfoCard(Modifier.padding(horizontal = 16.dp)) {
-        SectionTitle(Icons.Outlined.MonitorWeight, "Weight", style = MaterialTheme.typography.titleLarge)
+        SectionTitle(Icons.Outlined.MonitorWeight, tr("Weight", "Peso"), style = MaterialTheme.typography.titleLarge)
         val latest = s.latest
         if (latest == null) {
-            Text("Log your first weigh-in. Once a week (Monday, before breakfast) is enough. The trend matters, not single days.")
+            Text(tr("Log your first weigh-in. Once a week (Monday, before breakfast) is enough. The trend matters, not single days.", "Regista a tua primeira pesagem. Uma vez por semana (segunda, antes do pequeno-almoço) chega. O que conta é a tendência, não os dias soltos."))
         } else {
             Row(verticalAlignment = Alignment.Bottom) {
-                Text("${"%.1f".format(s.trendNow ?: latest.kg)} kg", style = MaterialTheme.typography.displaySmall)
-                Text("  trend · goal ${s.profile.targetWeightKg} kg", modifier = Modifier.padding(bottom = 6.dp))
+                Text(tr("${"%.1f".format(s.trendNow ?: latest.kg)} kg", "${"%.1f".format(s.trendNow ?: latest.kg)} kg"), style = MaterialTheme.typography.displaySmall)
+                Text(tr("  trend · goal ${s.profile.targetWeightKg} kg", "  tendência · objetivo ${s.profile.targetWeightKg} kg"), modifier = Modifier.padding(bottom = 6.dp))
             }
-            s.totalChange?.let { Text("${signed(it)} kg since ${s.weights.first().date.shortLabel()}") }
+            s.totalChange?.let { Text(tr("${signed(it)} kg since ${s.weights.first().date.shortLabel()}", "${signed(it)} kg desde ${s.weights.first().date.shortLabel()}")) }
             Text(
                 when {
-                    s.ratePerWeek == null -> "Log for 2+ weeks to see your pace."
-                    s.weeksToTarget != null -> "${signed(s.ratePerWeek)} kg/week · ~${s.weeksToTarget} weeks to your goal"
-                    else -> "${signed(s.ratePerWeek)} kg/week"
+                    s.ratePerWeek == null -> tr("Log for 2+ weeks to see your pace.", "Regista durante 2 semanas ou mais para veres o teu ritmo.")
+                    s.weeksToTarget != null -> tr("${signed(s.ratePerWeek)} kg/week · ~${s.weeksToTarget} weeks to your goal", "${signed(s.ratePerWeek)} kg/semana · ~${s.weeksToTarget} semanas até ao objetivo")
+                    else -> tr("${signed(s.ratePerWeek)} kg/week", "${signed(s.ratePerWeek)} kg/semana")
                 },
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        Button(onClick = onLog, modifier = Modifier.padding(top = 4.dp)) { Text("Log weight") }
+        Button(onClick = onLog, modifier = Modifier.padding(top = 4.dp)) { Text(tr("Log weight", "Registar peso")) }
     }
 }
 
@@ -159,7 +160,7 @@ private fun WeightChart(s: ProgressUiState) {
 
     InfoCard(Modifier.padding(horizontal = 16.dp)) {
         Text(
-            selected?.let { "${it.date.shortLabel()} · ${"%.1f".format(it.kg)} kg" } ?: "Tap a dot to see the weigh-in",
+            selected?.let { tr("${it.date.shortLabel()} · ${"%.1f".format(it.kg)} kg", "${it.date.shortLabel()} · ${"%.1f".format(it.kg)} kg") } ?: tr("Tap a dot to see the weigh-in", "Toca num ponto para veres a pesagem"),
             style = MaterialTheme.typography.labelLarge,
             color = if (selected != null) MaterialTheme.colorScheme.onSurface else labelColor,
         )
@@ -207,7 +208,7 @@ private fun WeightChart(s: ProgressUiState) {
             Text(weights.last().date.shortLabel(), style = labelStyle, color = labelColor)
         }
         Text(
-            "Dots: weigh-ins · Line: 7-day trend · Dashed: goal ${s.profile.targetWeightKg} kg",
+            tr("Dots: weigh-ins · Line: 7-day trend · Dashed: goal ${s.profile.targetWeightKg} kg", "Pontos: pesagens · Linha: tendência de 7 dias · Tracejado: objetivo ${s.profile.targetWeightKg} kg"),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 4.dp),
@@ -222,8 +223,8 @@ private fun HabitsCard(s: ProgressUiState) {
     val today = LocalDate.now()
     val start = today.with(DayOfWeek.MONDAY).minusWeeks(ProgressUiState.HEATMAP_WEEKS - 1L)
     InfoCard(Modifier.padding(horizontal = 16.dp)) {
-        SectionTitle(Icons.Outlined.EventAvailable, "Consistency", style = MaterialTheme.typography.titleLarge)
-        Text("${s.currentStreak}-day streak · best ${s.bestStreak}")
+        SectionTitle(Icons.Outlined.EventAvailable, tr("Consistency", "Consistência"), style = MaterialTheme.typography.titleLarge)
+        Text(tr("${s.currentStreak}-day streak · best ${s.bestStreak}", "${s.currentStreak} dias seguidos · melhor ${s.bestStreak}"))
         Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 DayOfWeek.entries.forEach { d ->
@@ -251,7 +252,7 @@ private fun HabitsCard(s: ProgressUiState) {
             }
         }
         Text(
-            "Each square is a day; darker = more to-dos done. 80%+ counts for your streak.",
+            tr("Each square is a day; darker = more to-dos done. 80%+ counts for your streak.", "Cada quadrado é um dia; mais escuro = mais tarefas feitas. 80% ou mais conta para a sequência."),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -261,25 +262,25 @@ private fun HabitsCard(s: ProgressUiState) {
 @Composable
 private fun ReviewCard(r: WeeklyReview, thisWeek: Boolean) {
     InfoCard(Modifier.padding(horizontal = 16.dp)) {
-        SectionTitle(Icons.Outlined.Assessment, "${if (thisWeek) "This week" else "Last week"} in review", style = MaterialTheme.typography.titleLarge)
-        Text("To-dos ${(r.completion * 100).toInt()}% · Sessions ${r.sessionsDone}/${r.sessionsPlanned}")
+        SectionTitle(Icons.Outlined.Assessment, tr("${if (thisWeek) "This week" else "Last week"} in review", "Balanço ${if (thisWeek) "desta semana" else "da semana passada"}"), style = MaterialTheme.typography.titleLarge)
+        Text(tr("To-dos ${(r.completion * 100).toInt()}% · Sessions ${r.sessionsDone}/${r.sessionsPlanned}", "Tarefas ${(r.completion * 100).toInt()}% · Sessões ${r.sessionsDone}/${r.sessionsPlanned}"))
         Text(
             listOfNotNull(
-                r.avgSteps?.let { "Steps ~${"%,d".format(it)}/day" },
-                "Reading ${r.readingMinutes} min",
-                r.weightChange?.let { "Weight ${signed(it)} kg" },
+                r.avgSteps?.let { tr("Steps ~${"%,d".format(it)}/day", "Passos ~${"%,d".format(it)}/dia") },
+                tr("Reading ${r.readingMinutes} min", "Leitura ${r.readingMinutes} min"),
+                r.weightChange?.let { tr("Weight ${signed(it)} kg", "Peso ${signed(it)} kg") },
             ).joinToString(" · "),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         if (r.wins.isNotEmpty()) {
-            Text("Wins", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 6.dp))
+            Text(tr("Wins", "Conquistas"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 6.dp))
             r.wins.forEach { Bullet(Icons.Outlined.EmojiEvents, it) }
         }
         if (r.focus.isNotEmpty()) {
-            Text("Focus next week", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 6.dp))
+            Text(tr("Focus next week", "Foco para a próxima semana"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 6.dp))
             r.focus.forEach { Bullet(Icons.Outlined.TrackChanges, it) }
         }
-        Text("Next week's step goal: ${"%,d".format(r.nextStepGoal)}", modifier = Modifier.padding(top = 6.dp))
+        Text(tr("Next week's step goal: ${"%,d".format(r.nextStepGoal)}", "Objetivo de passos da próxima semana: ${"%,d".format(r.nextStepGoal)}"), modifier = Modifier.padding(top = 6.dp))
     }
 }
 
@@ -292,20 +293,20 @@ private fun LogWeightDialog(last: WeightEntry, onDismiss: () -> Unit, onSave: (D
     val valid = kgValue != null && kgValue in 35.0..300.0
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Today's weigh-in") },
+        title = { Text(tr("Today's weigh-in", "Pesagem de hoje")) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                DecimalField("Weight (kg)", kg) { kg = it }
-                DecimalField("Waist (cm, optional)", waist) { waist = it }
+                DecimalField(tr("Weight (kg)", "Peso (kg)"), kg) { kg = it }
+                DecimalField(tr("Waist (cm, optional)", "Cintura (cm, opcional)"), waist) { waist = it }
                 Text(
-                    "Same scale, same time, before breakfast. Logging again today replaces today's entry.",
+                    tr("Same scale, same time, before breakfast. Logging again today replaces today's entry.", "Mesma balança, mesma hora, antes do pequeno-almoço. Registar outra vez hoje substitui o registo de hoje."),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         },
-        confirmButton = { TextButton(onClick = { onSave(kgValue!!, waistValue) }, enabled = valid) { Text("Save") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        confirmButton = { TextButton(onClick = { onSave(kgValue!!, waistValue) }, enabled = valid) { Text(tr("Save", "Guardar")) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Cancel", "Cancelar")) } },
     )
 }
 

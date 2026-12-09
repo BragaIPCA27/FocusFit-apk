@@ -71,15 +71,15 @@ object DailyTaskGenerator {
 
         return buildList {
             day.sessions.filter { it.type != SessionType.REST }.forEach { s ->
-                val detail = listOfNotNull(s.time?.toString(), s.durationMin.takeIf { it > 0 }?.let { "$it min" })
+                val detail = listOfNotNull(s.time?.toString(), s.durationMin.takeIf { it > 0 }?.let { tr("$it min", "$it min") })
                 add(TaskDef(s.taskId, s.emoji, s.title, detail.joinToString(" · ").ifEmpty { null }, routineId = s.routineId))
             }
             val steps = profile.targetOverrides.steps ?: stepGoal ?: t.stepGoal
-            add(TaskDef("steps", "👟", "Walk ${"%,d".format(steps)} steps", null, TaskKind.Steps(steps)))
-            add(TaskDef("reading", "📖", "Read ${t.readingMin} min", "≈ 10 pages"))
-            add(TaskDef("protein", "🍗", "Protein at every meal", "≈ ${t.proteinG} g today"))
-            add(TaskDef("water", "💧", "Water", null, TaskKind.Counter(water, WATER_STEP_ML, "ml")))
-            add(TaskDef("sleep", "😴", "In bed by $bedTime", "7–8 h of sleep"))
+            add(TaskDef("steps", "👟", tr("Walk ${"%,d".format(steps)} steps", "Caminhar ${"%,d".format(steps)} passos"), null, TaskKind.Steps(steps)))
+            add(TaskDef("reading", "📖", tr("Read ${t.readingMin} min", "Ler ${t.readingMin} min"), tr("≈ 10 pages", "≈ 10 páginas")))
+            add(TaskDef("protein", "🍗", tr("Protein at every meal", "Proteína em todas as refeições"), tr("≈ ${t.proteinG} g today", "≈ ${t.proteinG} g hoje")))
+            add(TaskDef("water", "💧", tr("Water", "Água"), null, TaskKind.Counter(water, WATER_STEP_ML, "ml")))
+            add(TaskDef("sleep", "😴", tr("In bed by $bedTime", "Na cama às $bedTime"), tr("7–8 h of sleep", "7–8 h de sono")))
             custom.filter { it.appliesTo(date) }.forEach { c ->
                 add(TaskDef("custom_${c.id}", c.emoji, c.title, null, customId = c.id))
             }

@@ -1,5 +1,6 @@
 package com.focusfit.app.data
 
+import com.focusfit.app.domain.tr
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
@@ -43,23 +44,23 @@ class ContentUpdater @Inject constructor(
     /** Automatic check: at most weekly and only on an unmetered (Wi-Fi) connection. */
     suspend fun checkIfDue(): UpdateResult {
         val last = settings.contentLastCheck.first()
-        if (System.currentTimeMillis() - last < CHECK_INTERVAL_MS) return UpdateResult.Skipped("Checked recently")
-        if (!onUnmeteredNetwork()) return UpdateResult.Skipped("Waiting for Wi-Fi")
+        if (System.currentTimeMillis() - last < CHECK_INTERVAL_MS) return UpdateResult.Skipped(tr("Checked recently", "Verificado há pouco"))
+        if (!onUnmeteredNetwork()) return UpdateResult.Skipped(tr("Waiting for Wi-Fi", "À espera de Wi-Fi"))
         return checkNow()
     }
 
     /** Checks right away (the "Check now" button), on any connection. */
     suspend fun checkNow(): UpdateResult = mutex.withLock {
         val base = settings.contentUrl.first().trim()
-        if (base.isEmpty()) return UpdateResult.Skipped("Online updates are off")
+        if (base.isEmpty()) return UpdateResult.Skipped(tr("Online updates are off", "Atualizações online desligadas"))
         val result = withContext(Dispatchers.IO) {
             runCatching { download(base.trimEnd('/') + "/") }
                 .getOrElse { e ->
                     Log.w(TAG, "Content update failed", e)
                     UpdateResult.Failed(
                         when (e) {
-                            is HttpStatusException -> if (e.code == 404) "Content not found (is the repo public?)" else "Server answered ${e.code}"
-                            is IOException -> "No connection"
+                            is HttpStatusException -> if (e.code == 404) tr("Content not found (is the repo public?)", "Conteúdo não encontrado (o repositório é público?)") else tr("Server answered ${e.code}", "O servidor respondeu ${e.code}")
+                            is IOException -> tr("No connection", "Sem ligação")
                             else -> e.message ?: e.javaClass.simpleName
                         },
                     )
@@ -72,18 +73,18 @@ class ContentUpdater @Inject constructor(
     private fun download(base: String): UpdateResult {
         val manifestText = get(base + "manifest.json", MAX_MANIFEST_BYTES)
         val manifest = ContentManifest.parse(manifestText)
-        if (manifest.format > ContentManifest.SUPPORTED_FORMAT) return UpdateResult.Failed("Needs a newer app version")
+        if (manifest.format > ContentManifest.SUPPORTED_FORMAT) return UpdateResult.Failed(tr("Needs a newer app version", "É precisa uma versão mais recente da app"))
         if (manifest.version <= library.version) return UpdateResult.UpToDate
 
         val workoutsText = get(base + ContentManifest.WORKOUTS, MAX_FILE_BYTES)
         val mealsText = get(base + ContentManifest.MEALS, MAX_FILE_BYTES)
         if (LibraryRepository.sha256(workoutsText) != manifest.files[ContentManifest.WORKOUTS] ||
             LibraryRepository.sha256(mealsText) != manifest.files[ContentManifest.MEALS]
-        ) return UpdateResult.Failed("Checksum mismatch, update ignored")
+        ) return UpdateResult.Failed(tr("Checksum mismatch, update ignored", "Soma de verificação errada, atualização ignorada"))
 
         val pack = ContentPack(manifest.version, LibraryParser.workouts(workoutsText), LibraryParser.meals(mealsText), downloaded = true)
         val errors = ContentValidator.validate(pack.workouts, pack.meals)
-        if (errors.isNotEmpty()) return UpdateResult.Failed("Invalid content: ${errors.first()}")
+        if (errors.isNotEmpty()) return UpdateResult.Failed(tr("Invalid content: ${errors.first()}", "Conteúdo inválido: ${errors.first()}"))
 
         library.install(manifestText, workoutsText, mealsText, pack)
         return UpdateResult.Updated(manifest.version, manifest.notes)
@@ -126,10 +127,10 @@ class ContentUpdater @Inject constructor(
         private const val MAX_FILE_BYTES = 1024 * 1024
 
         fun describe(r: UpdateResult): String = when (r) {
-            is UpdateResult.Updated -> "Updated to content v${r.version}" + (r.notes?.let { ": $it" } ?: "")
-            UpdateResult.UpToDate -> "Up to date"
+            is UpdateResult.Updated -> tr("Updated to content v${r.version}", "Atualizado para o conteúdo v${r.version}") + (r.notes?.let { ": $it" } ?: "")
+            UpdateResult.UpToDate -> tr("Up to date", "Atualizado")
             is UpdateResult.Skipped -> r.reason
-            is UpdateResult.Failed -> "Update failed: ${r.reason}"
+            is UpdateResult.Failed -> tr("Update failed: ${r.reason}", "A atualização falhou: ${r.reason}")
         }
     }
 }

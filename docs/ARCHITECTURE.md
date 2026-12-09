@@ -84,3 +84,11 @@ Health Connect `READ_STEPS`. No internet permission needed for the MVP.
 ## 6. Privacy & backup
 - All data local. JSON export/import from Settings (uses Storage Access Framework, user picks file).
 - Android Auto Backup disabled by default to keep health data off cloud unless the user opts in.
+
+## Languages
+The app speaks English and European Portuguese, following the phone's language (or FocusFit's own
+language in Android 13+ app settings). Text is written in both languages where it is used:
+`tr("Today", "Hoje")` (`domain/Text.kt`), so the rules in `domain` stay plain Kotlin and testable.
+Unit tests run in English. A few strings that need Android plurals or text-to-speech live in
+`res/values/strings.xml` and `res/values-pt/strings.xml`. Exercise and meal content
+(`assets/*.json`, `content-pack/`) is English only.

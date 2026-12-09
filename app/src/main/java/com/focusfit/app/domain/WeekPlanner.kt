@@ -81,12 +81,12 @@ object WeekPlanner {
 
             when {
                 day == profile.restDay && day !in sportDays ->
-                    sessions += PlannedSession(SessionType.REST, "Rest + weekly review", "😌", 0)
+                    sessions += PlannedSession(SessionType.REST, tr("Rest + weekly review", "Descanso + revisão semanal"), "😌", 0)
 
                 day in freeDays -> {
                     sessions += walkFor(day, profile.workModeOn(day))
                     if (day in mobilityDays) {
-                        sessions += PlannedSession(SessionType.MOBILITY, "Mobility", "🧘", 10, routineId = MOBILITY)
+                        sessions += PlannedSession(SessionType.MOBILITY, tr("Mobility", "Mobilidade"), "🧘", 10, routineId = MOBILITY)
                     }
                     coreDays[day]?.let { sessions += it }
                 }
@@ -123,17 +123,17 @@ object WeekPlanner {
             if (chosen.none { it == d.plus(1) || it == d.minus(1) }) chosen += d
         }
         return chosen.sorted().mapIndexed { i, d ->
-            val (title, id) = if (i == 0) "Core A · stability" to CORE_A else "Core B · power & rotation" to CORE_B
+            val (title, id) = if (i == 0) tr("Core A · stability", "Core A · estabilidade") to CORE_A else tr("Core B · power & rotation", "Core B · potência e rotação") to CORE_B
             d to PlannedSession(SessionType.CORE, title, "🎯", 15, routineId = id)
         }.toMap()
     }
 
     private fun walkFor(day: DayOfWeek, mode: WorkMode): PlannedSession = when {
         day == DayOfWeek.SATURDAY || day == DayOfWeek.SUNDAY ->
-            PlannedSession(SessionType.WALK, "Long walk", "🌳", 60)
+            PlannedSession(SessionType.WALK, tr("Long walk", "Caminhada longa"), "🌳", 60)
         mode == WorkMode.OFFICE ->
-            PlannedSession(SessionType.WALK, "Lunch walk + commute steps", "🏢", 20)
+            PlannedSession(SessionType.WALK, tr("Lunch walk + commute steps", "Caminhada ao almoço + passos no trajeto"), "🏢", 20)
         else ->
-            PlannedSession(SessionType.WALK, "Walk", "🚶", 30)
+            PlannedSession(SessionType.WALK, tr("Walk", "Caminhada"), "🚶", 30)
     }
 }

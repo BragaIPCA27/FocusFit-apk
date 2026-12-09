@@ -1,0 +1,34 @@
+<resources>
+    <string name="widget_description">As tarefas de hoje e a tua sequência</string>
+    <string name="undo">Anular</string>
+    <string name="deleted_todo">Tarefa apagada</string>
+    <string name="deleted_weighin">Pesagem apagada</string>
+    <string name="deleted_book">Livro apagado</string>
+    <string name="done">Concluído</string>
+    <string name="appearance">Aspeto</string>
+    <string name="theme_system">Igual ao telemóvel</string>
+    <string name="theme_light">Claro</string>
+    <string name="theme_dark">Escuro</string>
+    <string name="wallpaper_colors">Usar as cores do fundo</string>
+    <string name="wallpaper_colors_detail">Usar as cores do teu telemóvel em vez do verde FocusFit</string>
+    <string name="notif_prompt_title">Ligar os lembretes?</string>
+    <string name="notif_prompt_text">O FocusFit pode lembrar-te de beber água, treinar e deitar-te a horas. Nada é enviado para lado nenhum.</string>
+    <string name="not_now">Agora não</string>
+    <string name="turn_on">Ligar</string>
+    <string name="cue_rest">Descanso</string>
+    <string name="cue_rest_next">Descanso. A seguir: %1$s, %2$s</string>
+    <string name="cue_session_done">Sessão concluída. Muito bem!</string>
+    <string name="session_beeps">Bipes</string>
+    <string name="session_voice">Voz</string>
+    <string name="cue_per_side">por lado</string>
+    <plurals name="cue_seconds">
+        <item quantity="one">%d segundo</item>
+        <item quantity="many">%d segundos</item>
+        <item quantity="other">%d segundos</item>
+    </plurals>
+    <plurals name="cue_reps">
+        <item quantity="one">%d repetição</item>
+        <item quantity="many">%d repetições</item>
+        <item quantity="other">%d repetições</item>
+    </plurals>
+</resources>

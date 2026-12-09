@@ -1,4 +1,6 @@
 package com.focusfit.app.ui.session
+
+import com.focusfit.app.domain.tr
 import androidx.compose.material.icons.outlined.PlayCircle
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Check
@@ -92,11 +94,11 @@ fun SessionScreen(onClose: () -> Unit, vm: SessionViewModel = hiltViewModel()) {
 
     Column(Modifier.fillMaxSize()) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(4.dp)) {
-            IconButton(onClick = onClose) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Close session") }
+            IconButton(onClick = onClose) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = tr("Close session", "Fechar sessão")) }
             Column {
                 Text(routine.name, style = MaterialTheme.typography.titleLarge)
                 Text(
-                    "Level ${s.levelStatus.level} of ${Progression.MAX_LEVEL}",
+                    tr("Level ${s.levelStatus.level} of ${Progression.MAX_LEVEL}", "Nível ${s.levelStatus.level} de ${Progression.MAX_LEVEL}"),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -127,12 +129,12 @@ private fun Overview(s: SessionUiState, onStart: () -> Unit, onVideo: (Exercise)
     val routine = s.routine!!
     val ls = s.levelStatus
     InfoCard {
-        Text("~${SessionBuilder.estimatedMinutes(s.steps)} min · " + if (routine.isCircuit) "circuit" else "sets")
+        Text(tr("~${SessionBuilder.estimatedMinutes(s.steps)} min · ", "~${SessionBuilder.estimatedMinutes(s.steps)} min · ") + if (routine.isCircuit) tr("circuit", "circuito") else tr("sets", "séries"))
         Text(
             when {
-                ls.tooHard -> "Your last 2 sessions felt very hard. Use the Easier buttons where needed."
-                ls.isMax -> "Top level reached. Great work!"
-                else -> "${ls.easySessions}/${Progression.SESSIONS_TO_LEVEL_UP} comfortable sessions (effort ≤ ${Progression.EASY_RPE}) to unlock level ${ls.level + 1}."
+                ls.tooHard -> tr("Your last 2 sessions felt very hard. Use the Easier buttons where needed.", "As tuas 2 últimas sessões foram muito difíceis. Usa os botões Mais fácil onde precisares.")
+                ls.isMax -> tr("Top level reached. Great work!", "Nível máximo atingido. Excelente trabalho!")
+                else -> tr("${ls.easySessions}/${Progression.SESSIONS_TO_LEVEL_UP} comfortable sessions (effort ≤ ${Progression.EASY_RPE}) to unlock level ${ls.level + 1}.", "${ls.easySessions}/${Progression.SESSIONS_TO_LEVEL_UP} sessões confortáveis (esforço ≤ ${Progression.EASY_RPE}) para desbloquear o nível ${ls.level + 1}.")
             },
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -145,13 +147,13 @@ private fun Overview(s: SessionUiState, onStart: () -> Unit, onVideo: (Exercise)
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("• ${ex.name}", modifier = Modifier.weight(1f))
             Text("${sets}× ${step.amount}", color = MaterialTheme.colorScheme.onSurfaceVariant)
-            IconButton(onClick = { onVideo(ex) }) { Icon(if (s.videoFor(ex) != null) Icons.Outlined.PlayCircle else Icons.Outlined.Search, contentDescription = "How to do ${ex.name}") }
+            IconButton(onClick = { onVideo(ex) }) { Icon(if (s.videoFor(ex) != null) Icons.Outlined.PlayCircle else Icons.Outlined.Search, contentDescription = tr("How to do ${ex.name}", "Como fazer ${ex.name}")) }
         }
     }
     Spacer(Modifier.height(8.dp))
-    Button(onClick = onStart, modifier = Modifier.fillMaxWidth()) { Text("Start") }
+    Button(onClick = onStart, modifier = Modifier.fillMaxWidth()) { Text(tr("Start", "Começar")) }
     Text(
-        "Stop if something hurts, especially your lower back, and switch to the easier version.",
+        tr("Stop if something hurts, especially your lower back, and switch to the easier version.", "Para se algo doer, sobretudo a lombar, e muda para a versão mais fácil."),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
@@ -193,23 +195,23 @@ private fun Active(s: SessionUiState, vm: SessionViewModel, onVideo: (Exercise) 
     }
 
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-        OutlinedButton(onClick = vm::back, enabled = s.index > 0, modifier = Modifier.weight(1f)) { Text("Back") }
+        OutlinedButton(onClick = vm::back, enabled = s.index > 0, modifier = Modifier.weight(1f)) { Text(tr("Back", "Voltar")) }
         if (s.remaining != null) {
-            OutlinedButton(onClick = vm::togglePause, modifier = Modifier.weight(1f)) { Text(if (s.paused) "Resume" else "Pause") }
-            Button(onClick = vm::advance, modifier = Modifier.weight(1f)) { Text("Skip") }
+            OutlinedButton(onClick = vm::togglePause, modifier = Modifier.weight(1f)) { Text(if (s.paused) tr("Resume", "Retomar") else tr("Pause", "Pausa")) }
+            Button(onClick = vm::advance, modifier = Modifier.weight(1f)) { Text(tr("Skip", "Saltar")) }
         } else {
-            Button(onClick = vm::advance, modifier = Modifier.weight(2f)) { IconLabel(Icons.Outlined.Check, "Done") }
+            Button(onClick = vm::advance, modifier = Modifier.weight(2f)) { IconLabel(Icons.Outlined.Check, tr("Done", "Feito")) }
         }
     }
 
     step.exercise?.let { ex ->
-        AssistChip(onClick = { onVideo(ex) }, label = { Text("How to do it (pauses the timer)") }, leadingIcon = { Icon(Icons.Outlined.PlayCircle, null, Modifier.size(18.dp)) })
+        AssistChip(onClick = { onVideo(ex) }, label = { Text(tr("How to do it (pauses the timer)", "Como fazer (pausa o temporizador)")) }, leadingIcon = { Icon(Icons.Outlined.PlayCircle, null, Modifier.size(18.dp)) })
     }
 
     if (s.easier != null || s.harder != null) {
         Column {
-            s.easier?.let { e -> AssistChip(onClick = { vm.swap(e) }, label = { Text("Easier: ${e.name}") }, leadingIcon = { Icon(Icons.Outlined.KeyboardDoubleArrowDown, null, Modifier.size(18.dp)) }) }
-            s.harder?.let { h -> AssistChip(onClick = { vm.swap(h) }, label = { Text("Harder: ${h.name}") }, leadingIcon = { Icon(Icons.Outlined.KeyboardDoubleArrowUp, null, Modifier.size(18.dp)) }) }
+            s.easier?.let { e -> AssistChip(onClick = { vm.swap(e) }, label = { Text(tr("Easier: ${e.name}", "Mais fácil: ${e.name}")) }, leadingIcon = { Icon(Icons.Outlined.KeyboardDoubleArrowDown, null, Modifier.size(18.dp)) }) }
+            s.harder?.let { h -> AssistChip(onClick = { vm.swap(h) }, label = { Text(tr("Harder: ${h.name}", "Mais difícil: ${h.name}")) }, leadingIcon = { Icon(Icons.Outlined.KeyboardDoubleArrowUp, null, Modifier.size(18.dp)) }) }
         }
     }
 
@@ -218,7 +220,7 @@ private fun Active(s: SessionUiState, vm: SessionViewModel, onVideo: (Exercise) 
     }
     s.next?.let { n ->
         Text(
-            "Next: ${n.title} · ${n.amount}",
+            tr("Next: ${n.title} · ${n.amount}", "A seguir: ${n.title} · ${n.amount}"),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -278,22 +280,22 @@ private fun CueChips(s: SessionUiState, vm: SessionViewModel) {
 private fun Rate(onSave: (Int) -> Unit) {
     var rpe by remember { mutableFloatStateOf(6f) }
     val value = rpe.roundToInt()
-    Text("Session done! 🎉", style = MaterialTheme.typography.headlineSmall)
-    Text("How hard was it?", style = MaterialTheme.typography.titleMedium)
+    Text(tr("Session done! 🎉", "Sessão concluída! 🎉"), style = MaterialTheme.typography.headlineSmall)
+    Text(tr("How hard was it?", "Quão difícil foi?"), style = MaterialTheme.typography.titleMedium)
     Text("$value / 10 · ${rpeLabel(value)}", style = MaterialTheme.typography.bodyLarge)
     Slider(value = rpe, onValueChange = { rpe = it }, valueRange = 1f..10f, steps = 8)
     Text(
-        "Sessions rated ${Progression.EASY_RPE} or less count towards the next level.",
+        tr("Sessions rated ${Progression.EASY_RPE} or less count towards the next level.", "As sessões com nota ${Progression.EASY_RPE} ou menos contam para o próximo nível."),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
-    Button(onClick = { onSave(value) }, modifier = Modifier.fillMaxWidth()) { Text("Save") }
+    Button(onClick = { onSave(value) }, modifier = Modifier.fillMaxWidth()) { Text(tr("Save", "Guardar")) }
 }
 
 private fun rpeLabel(rpe: Int) = when (rpe) {
-    in 1..3 -> "very easy"
-    in 4..5 -> "comfortable"
-    in 6..7 -> "challenging"
-    8 -> "hard"
-    else -> "very hard"
+    in 1..3 -> tr("very easy", "muito fácil")
+    in 4..5 -> tr("comfortable", "confortável")
+    in 6..7 -> tr("challenging", "desafiante")
+    8 -> tr("hard", "difícil")
+    else -> tr("very hard", "muito difícil")
 }

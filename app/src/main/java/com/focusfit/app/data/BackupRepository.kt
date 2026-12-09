@@ -1,5 +1,6 @@
 package com.focusfit.app.data
 
+import com.focusfit.app.domain.tr
 import android.content.Context
 import android.net.Uri
 import androidx.room.withTransaction
@@ -70,7 +71,7 @@ data class Backup(
         const val FORMAT = 1
         val json = Json { ignoreUnknownKeys = true; prettyPrint = true; encodeDefaults = true }
         fun decode(text: String): Backup = json.decodeFromString<Backup>(text).also {
-            require(it.format <= FORMAT) { "This backup is from a newer version of FocusFit." }
+            require(it.format <= FORMAT) { tr("This backup is from a newer version of FocusFit.", "Esta cópia de segurança é de uma versão mais recente do FocusFit.") }
         }
     }
 

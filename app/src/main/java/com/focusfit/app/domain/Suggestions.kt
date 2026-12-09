@@ -72,9 +72,9 @@ object SuggestionEngine {
                     i.yesterday[s.taskId]?.checked != true
             }?.let { missed ->
                 out += Suggestion(
-                    SuggestionRule.MISSED_SESSION, "🔁", "Missed ${missed.title} yesterday?",
-                    "No problem. A 5-min Quick Core today keeps the habit going.",
-                    SuggestionAction.StartRoutine("quick_core"), "Start Quick Core",
+                    SuggestionRule.MISSED_SESSION, "🔁", tr("Missed ${missed.title} yesterday?", "Falhaste ${missed.title} ontem?"),
+                    tr("No problem. A 5-min Quick Core today keeps the habit going.", "Não faz mal. 5 min de Core Rápido hoje mantêm o hábito."),
+                    SuggestionAction.StartRoutine("quick_core"), tr("Start Quick Core", "Começar Core Rápido"),
                 )
             }
         }
@@ -82,9 +82,9 @@ object SuggestionEngine {
         // Two sport days in a row → recovery focus.
         if (yesterdayPlan.isTrainingDay && dayBefore.isTrainingDay && !day.isTrainingDay && time.isBefore(LocalTime.of(14, 0))) {
             out += Suggestion(
-                SuggestionRule.BACK_TO_BACK, "🧘", "Recovery day",
-                "Two training days in a row. 10 min of mobility and an early night help you recover.",
-                SuggestionAction.StartRoutine(WeekPlanner.MOBILITY), "Start mobility",
+                SuggestionRule.BACK_TO_BACK, "🧘", tr("Recovery day", "Dia de recuperação"),
+                tr("Two training days in a row. 10 min of mobility and an early night help you recover.", "Dois dias de treino seguidos. 10 min de mobilidade e deitar cedo ajudam a recuperar."),
+                SuggestionAction.StartRoutine(WeekPlanner.MOBILITY), tr("Start mobility", "Começar mobilidade"),
             )
         }
 
@@ -93,8 +93,8 @@ object SuggestionEngine {
         if (time >= LocalTime.of(18, 0) && time < LocalTime.of(21, 30) && steps > 0 && steps < i.stepGoal / 2) {
             val minutes = (ceil((i.stepGoal - steps).toDouble() / STEPS_PER_MIN / 5) * 5).toInt().coerceAtMost(60)
             out += Suggestion(
-                SuggestionRule.EVENING_STEPS, "👟", "You're at ${"%,d".format(steps)} steps",
-                "A $minutes-min walk gets you close to ${"%,d".format(i.stepGoal)}.",
+                SuggestionRule.EVENING_STEPS, "👟", tr("You're at ${"%,d".format(steps)} steps", "Vais em ${"%,d".format(steps)} passos"),
+                tr("A $minutes-min walk gets you close to ${"%,d".format(i.stepGoal)}.", "Uma caminhada de $minutes min deixa-te perto de ${"%,d".format(i.stepGoal)}."),
             )
         }
 
@@ -104,13 +104,13 @@ object SuggestionEngine {
             val end = start.plusMinutes(s.durationMin.toLong())
             when {
                 time >= start.minusHours(3) && time < start.minusHours(1) -> out += Suggestion(
-                    SuggestionRule.PRE_TRAINING, s.emoji, "${s.title} at $start",
-                    "Fuel up 2–3 h before: a carb + protein snack like a banana with yogurt, or a ham & cheese toast.",
+                    SuggestionRule.PRE_TRAINING, s.emoji, tr("${s.title} at $start", "${s.title} às $start"),
+                    tr("Fuel up 2–3 h before: a carb + protein snack like a banana with yogurt, or a ham & cheese toast.", "Abastece 2–3 h antes: um lanche com hidratos e proteína, como banana com iogurte ou uma tosta mista."),
                     notify = false, // the training reminder already covers this
                 )
                 time >= end && time < end.plusHours(3) -> out += Suggestion(
-                    SuggestionRule.POST_TRAINING, "🍗", "Good session!",
-                    "Aim for ~40 g of protein at your next meal to recover.",
+                    SuggestionRule.POST_TRAINING, "🍗", tr("Good session!", "Boa sessão!"),
+                    tr("Aim for ~40 g of protein at your next meal to recover.", "Aponta para ~40 g de proteína na próxima refeição para recuperar."),
                 )
             }
         }
@@ -120,50 +120,50 @@ object SuggestionEngine {
         val waterTarget = (waterTask.kind as TaskKind.Counter).target
         if (time >= LocalTime.of(15, 0) && time < LocalTime.of(21, 0) && (i.today["water"]?.value ?: 0) < waterTarget / 2) {
             out += Suggestion(
-                SuggestionRule.WATER_BEHIND, "💧", "Catch up on water",
-                "You're under half your ${waterTarget / 1000.0} L. Have a glass now.",
-                SuggestionAction.AddWater, "+250 ml", notify = false,
+                SuggestionRule.WATER_BEHIND, "💧", tr("Catch up on water", "Põe a água em dia"),
+                tr("You're under half your ${waterTarget / 1000.0} L. Have a glass now.", "Estás abaixo de metade dos teus ${waterTarget / 1000.0} L. Bebe um copo agora."),
+                SuggestionAction.AddWater, tr("+250 ml", "+250 ml"), notify = false,
             )
         }
 
         when (WeightAdvice.check(i.profile, i.weights, date)) {
             WeightAdvice.Kind.TOO_FAST -> out += Suggestion(
-                SuggestionRule.WEIGHT_TOO_FAST, "⚖️", "Losing weight fast",
-                "Over 1% of your weight per week. Eat ~150 kcal more a day (e.g. a yogurt) to protect your muscle.",
+                SuggestionRule.WEIGHT_TOO_FAST, "⚖️", tr("Losing weight fast", "A perder peso depressa"),
+                tr("Over 1% of your weight per week. Eat ~150 kcal more a day (e.g. a yogurt) to protect your muscle.", "Mais de 1% do teu peso por semana. Come ~150 kcal a mais por dia (ex.: um iogurte) para proteger o músculo."),
             )
             WeightAdvice.Kind.PLATEAU -> out += Suggestion(
-                SuggestionRule.WEIGHT_PLATEAU, "⚖️", "Weight has been flat for 3 weeks",
-                "Totally normal. Small fix: ~150 kcal less a day, or 1,000 more steps.",
+                SuggestionRule.WEIGHT_PLATEAU, "⚖️", tr("Weight has been flat for 3 weeks", "O peso está estável há 3 semanas"),
+                tr("Totally normal. Small fix: ~150 kcal less a day, or 1,000 more steps.", "É perfeitamente normal. Pequeno ajuste: ~150 kcal a menos por dia, ou mais 1000 passos."),
             )
             null -> Unit
         }
 
         if (i.proteinMissedDays >= PROTEIN_MISS_DAYS && !done("protein")) {
             out += Suggestion(
-                SuggestionRule.PROTEIN_HABIT, "🥚", "Easy protein wins",
-                "Skyr or cottage cheese, 2 boiled eggs, or tuna on toast are ~15–25 g each, no cooking needed.",
+                SuggestionRule.PROTEIN_HABIT, "🥚", tr("Easy protein wins", "Proteína fácil"),
+                tr("Skyr or cottage cheese, 2 boiled eggs, or tuna on toast are ~15–25 g each, no cooking needed.", "Skyr ou queijo cottage, 2 ovos cozidos ou atum numa tosta têm ~15–25 g cada, sem cozinhar."),
             )
         }
 
         if (i.recentRpe.size >= 2 && i.recentRpe.takeLast(2).all { it >= Progression.HARD_RPE }) {
             out += Suggestion(
-                SuggestionRule.TOO_HARD, "⬇", "Workouts feel very hard",
-                "Use the Easier buttons next session. Consistency beats intensity.",
+                SuggestionRule.TOO_HARD, "⬇", tr("Workouts feel very hard", "Os treinos estão muito difíceis"),
+                tr("Use the Easier buttons next session. Consistency beats intensity.", "Usa os botões Mais fácil na próxima sessão. A consistência vence a intensidade."),
                 notify = false,
             )
         }
 
         if (day.workMode == WorkMode.OFFICE && time >= LocalTime.of(6, 0) && time < LocalTime.of(11, 0)) {
             out += Suggestion(
-                SuggestionRule.OFFICE_DAY, "🏢", "Office day",
-                "Get off one stop early or plan a 20-min lunch walk. Pack a lunch with protein.",
+                SuggestionRule.OFFICE_DAY, "🏢", tr("Office day", "Dia de escritório"),
+                tr("Get off one stop early or plan a 20-min lunch walk. Pack a lunch with protein.", "Sai uma paragem antes ou planeia uma caminhada de 20 min ao almoço. Leva um almoço com proteína."),
             )
         }
 
         if (time >= LocalTime.of(21, 30) && time < LocalTime.of(23, 0) && !done("reading")) {
             out += Suggestion(
-                SuggestionRule.READING_EVENING, "📖", "Wind down with a book",
-                "10 pages before bed. Screens off helps you sleep too.",
+                SuggestionRule.READING_EVENING, "📖", tr("Wind down with a book", "Abranda com um livro"),
+                tr("10 pages before bed. Screens off helps you sleep too.", "10 páginas antes de dormir. Desligar os ecrãs também ajuda a dormir."),
                 notify = false, // the reading reminder already covers this
             )
         }

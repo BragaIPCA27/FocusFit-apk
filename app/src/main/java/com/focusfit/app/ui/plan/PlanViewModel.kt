@@ -1,5 +1,6 @@
 package com.focusfit.app.ui.plan
 
+import com.focusfit.app.domain.tr
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.focusfit.app.data.LibraryRepository
@@ -118,12 +119,12 @@ class PlanViewModel @Inject constructor(
     fun undoFreeMeal() = viewModelScope.launch { plans.undoFreeMeal() }
 
     private fun addable(p: UserProfile): List<PlannedSession> = buildList {
-        add(PlannedSession(SessionType.CORE, "Core A · stability", "🎯", 15, routineId = WeekPlanner.CORE_A))
-        add(PlannedSession(SessionType.CORE, "Core B · power & rotation", "🎯", 15, routineId = WeekPlanner.CORE_B))
-        add(PlannedSession(SessionType.CORE, "Quick Core", "⚡", 5, routineId = "quick_core"))
-        add(PlannedSession(SessionType.MOBILITY, "Mobility", "🧘", 10, routineId = WeekPlanner.MOBILITY))
-        add(PlannedSession(SessionType.WALK, "Walk", "🚶", 30))
-        add(PlannedSession(SessionType.WALK, "Long walk", "🌳", 60))
+        add(PlannedSession(SessionType.CORE, tr("Core A · stability", "Core A · estabilidade"), "🎯", 15, routineId = WeekPlanner.CORE_A))
+        add(PlannedSession(SessionType.CORE, tr("Core B · power & rotation", "Core B · potência e rotação"), "🎯", 15, routineId = WeekPlanner.CORE_B))
+        add(PlannedSession(SessionType.CORE, tr("Quick Core", "Core Rápido"), "⚡", 5, routineId = "quick_core"))
+        add(PlannedSession(SessionType.MOBILITY, tr("Mobility", "Mobilidade"), "🧘", 10, routineId = WeekPlanner.MOBILITY))
+        add(PlannedSession(SessionType.WALK, tr("Walk", "Caminhada"), "🚶", 30))
+        add(PlannedSession(SessionType.WALK, tr("Long walk", "Caminhada longa"), "🌳", 60))
         p.activities.forEach { add(PlannedSession(SessionType.SPORT, it.name, it.emoji, it.durationMin, it.time)) }
     }
 
@@ -131,11 +132,11 @@ class PlanViewModel @Inject constructor(
         val excluded = profile.excludedFoods
         val all = library.meals.meals.filter { it.id !in hidden && MealFilter.allowed(it, excluded) }
         val types = buildList {
-            add("BREAKFAST" to "Breakfast")
-            add("LUNCH" to if (todayPlan.workMode == WorkMode.OFFICE) "Lunch (office)" else "Lunch")
-            if (todayPlan.isTrainingDay) add("PRE_TRAINING" to "Before training")
-            add("DINNER" to "Dinner")
-            add("SNACK" to "Snack")
+            add("BREAKFAST" to tr("Breakfast", "Pequeno-almoço"))
+            add("LUNCH" to if (todayPlan.workMode == WorkMode.OFFICE) tr("Lunch (office)", "Almoço (escritório)") else tr("Lunch", "Almoço"))
+            if (todayPlan.isTrainingDay) add("PRE_TRAINING" to tr("Before training", "Antes do treino"))
+            add("DINNER" to tr("Dinner", "Jantar"))
+            add("SNACK" to tr("Snack", "Lanche"))
         }
         return types.map { (type, label) ->
             var options = all.filter { it.type == type }

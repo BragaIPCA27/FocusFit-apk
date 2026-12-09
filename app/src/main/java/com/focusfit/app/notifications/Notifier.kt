@@ -1,5 +1,6 @@
 package com.focusfit.app.notifications
 
+import com.focusfit.app.domain.tr
 import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -52,12 +53,12 @@ class Notifier @Inject constructor(@param:ApplicationContext private val context
 
         r.taskId?.let { task ->
             if (task == "water") {
-                builder.addAction(0, "+250 ml", action(r, ActionReceiver.ACTION_WATER))
+                builder.addAction(0, tr("+250 ml", "+250 ml"), action(r, ActionReceiver.ACTION_WATER))
             } else {
-                builder.addAction(0, "Done ✔", action(r, ActionReceiver.ACTION_DONE))
+                builder.addAction(0, tr("Done", "Feito"), action(r, ActionReceiver.ACTION_DONE))
             }
         }
-        builder.addAction(0, "Snooze 1 h", action(r, ActionReceiver.ACTION_SNOOZE))
+        builder.addAction(0, tr("Snooze 1 h", "Adiar 1 h"), action(r, ActionReceiver.ACTION_SNOOZE))
 
         @Suppress("MissingPermission") // checked in canPost()
         NotificationManagerCompat.from(context).notify(r.id, builder.build())
