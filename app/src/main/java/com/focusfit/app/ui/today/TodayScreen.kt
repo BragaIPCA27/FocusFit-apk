@@ -1,7 +1,7 @@
 @file:OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 
 package com.focusfit.app.ui.today
-
+import androidx.compose.material3.Button
 import com.focusfit.app.domain.tr
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
@@ -351,7 +351,8 @@ private fun SuggestionBanner(s: Suggestion, onAction: () -> Unit, onDismiss: () 
                 Text(s.title, style = MaterialTheme.typography.titleSmall)
                 Text(s.text, style = MaterialTheme.typography.bodyMedium)
                 s.actionLabel?.let { label ->
-                    FilledTonalButton(onClick = onAction, modifier = Modifier.padding(top = 6.dp)) { Text(label) }
+                    // A filled button: a tonal one disappears on the card's own tonal colour.
+                    Button(onClick = onAction, modifier = Modifier.padding(top = 6.dp)) { Text(label) }
                 }
             }
             IconButton(onClick = onDismiss) { Icon(Icons.Outlined.Close, contentDescription = tr("Dismiss suggestion", "Dispensar sugestão")) }
