@@ -2,6 +2,33 @@
 
 package com.focusfit.app.ui.today
 
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material.icons.automirrored.outlined.DirectionsWalk
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
+import androidx.compose.material.icons.outlined.Bedtime
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.EmojiEvents
+import androidx.compose.material.icons.outlined.LocalFireDepartment
+import androidx.compose.material.icons.outlined.PlayArrow
+import androidx.compose.material.icons.outlined.Remove
+import androidx.compose.material.icons.outlined.Restaurant
+import androidx.compose.material.icons.outlined.SelfImprovement
+import androidx.compose.material.icons.outlined.WaterDrop
+import androidx.compose.material3.CardColors
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import com.focusfit.app.domain.TaskDef
+import com.focusfit.app.ui.common.Confetti
+import com.focusfit.app.ui.common.IconBadge
+import com.focusfit.app.ui.common.StatPill
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -81,6 +108,15 @@ fun TodayScreen(onStartRoutine: (String) -> Unit, vm: TodayViewModel = hiltViewM
     }
     val s = state ?: return
 
+    // Celebrate when the last to-do of the day gets ticked here (not when opening an already-finished day).
+    var celebrating by remember { mutableStateOf(false) }
+    var lastDone by remember { mutableStateOf<Boolean?>(null) }
+    val allDone = s.items.isNotEmpty() && s.doneCount == s.items.size
+    LaunchedEffect(allDone) {
+        if (allDone && lastDone == false) celebrating = true
+        lastDone = allDone
+    }
+
     Box(Modifier.fillMaxSize()) {
         LazyColumn(
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 88.dp),
@@ -105,7 +141,9 @@ fun TodayScreen(onStartRoutine: (String) -> Unit, vm: TodayViewModel = hiltViewM
                     )
                 }
             }
-            items(s.items, key = { it.def.id }) { item ->
+            if (allDone) item(key = "all-done") { AllDoneBanner(Modifier.animateItem()) }
+            items(s.items.sortedBy { it.done }, key = { it.def.id }) { item ->
+                Box(Modifier.animateItem()) {
                 when (val kind = item.def.kind) {
                     is TaskKind.Counter -> CounterCard(item, kind, onChange = { vm.changeCounter(item, it) })
                     is TaskKind.Steps -> StepsCard(item, kind, live = s.stepsLive, onToggle = { vm.toggle(item) })
@@ -116,12 +154,14 @@ fun TodayScreen(onStartRoutine: (String) -> Unit, vm: TodayViewModel = hiltViewM
                         onStart = item.def.routineId?.let { id -> { onStartRoutine(id) } },
                     )
                 }
+                }
             }
         }
         FloatingActionButton(
             onClick = { adding = true },
             modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
         ) { Icon(Icons.Outlined.Add, contentDescription = "Add a to-do") }
+        if (celebrating) Confetti(onFinished = { celebrating = false })
     }
 
     if (adding) {
@@ -134,28 +174,83 @@ fun TodayScreen(onStartRoutine: (String) -> Unit, vm: TodayViewModel = hiltViewM
 
 @Composable
 private fun Header(s: TodayUiState) {
+    val progress by animateFloatAsState(s.progress, animationSpec = tween(600), label = "day progress")
     Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(s.dateLabel, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text("Today", style = MaterialTheme.typography.headlineMedium)
-            Text(s.dayLabel, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(
-                buildString {
-                    append(if (s.streak > 0) "🔥 ${s.streak}-day streak" else "🔥 Start a streak: finish 80% today")
-                    append(" · This week ${(s.weekScore * 100).roundToInt()}%")
-                },
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.padding(top = 4.dp),
-            )
+            Text("Today", style = MaterialTheme.typography.headlineLarge)
+            Text(s.dayLabel, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            FlowRow(
+                Modifier.padding(top = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                StatPill(
+                    Icons.Outlined.LocalFireDepartment,
+                    if (s.streak > 0) "${s.streak}-day streak" else "Finish 80% to start a streak",
+                )
+                StatPill(Icons.Outlined.CalendarMonth, "Week ${(s.weekScore * 100).roundToInt()}%")
+            }
         }
         Box(contentAlignment = Alignment.Center) {
             CircularProgressIndicator(
-                progress = { s.progress },
-                modifier = Modifier.size(60.dp),
+                progress = { progress },
+                modifier = Modifier.size(72.dp),
+                strokeWidth = 7.dp,
+                strokeCap = StrokeCap.Round,
                 trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                gapSize = 0.dp,
             )
-            Text("${s.doneCount}/${s.items.size}", style = MaterialTheme.typography.labelLarge)
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("${s.doneCount}/${s.items.size}", style = MaterialTheme.typography.titleMedium)
+                Text("done", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
+    }
+}
+
+@Composable
+private fun AllDoneBanner(modifier: Modifier = Modifier) {
+    Card(
+        modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary),
+    ) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Outlined.EmojiEvents, contentDescription = null, modifier = Modifier.size(28.dp))
+            Column(Modifier.padding(start = 12.dp)) {
+                Text("All done for today!", style = MaterialTheme.typography.titleMedium)
+                Text("Every to-do ticked. Enjoy the rest of your day.", style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+    }
+}
+
+/** Material icons for the built-in to-dos; sports and personal to-dos keep the emoji the user chose. */
+private fun TaskDef.icon(): ImageVector? = when {
+    routineId != null -> Icons.Outlined.SelfImprovement
+    id == "steps" -> Icons.AutoMirrored.Outlined.DirectionsWalk
+    id == "reading" -> Icons.AutoMirrored.Outlined.MenuBook
+    id == "protein" -> Icons.Outlined.Restaurant
+    id == "water" -> Icons.Outlined.WaterDrop
+    id == "sleep" -> Icons.Outlined.Bedtime
+    else -> null
+}
+
+/** The task's badge; it turns into a check mark when the task is done. */
+@Composable
+private fun TaskBadge(item: TodayItem) {
+    val container by animateColorAsState(
+        if (item.done) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondaryContainer,
+        label = "badge",
+    )
+    val content = if (item.done) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSecondaryContainer
+    Crossfade(item.done, label = "badge icon") { done ->
+        IconBadge(
+            icon = if (done) Icons.Outlined.Check else item.def.icon(),
+            emoji = item.def.emoji,
+            container = container,
+            content = content,
+        )
     }
 }
 
@@ -178,22 +273,28 @@ private fun NotificationPrompt(onAllow: () -> Unit, onNotNow: () -> Unit) {
 
 @Composable
 private fun CheckCard(item: TodayItem, onToggle: () -> Unit, onDelete: (() -> Unit)?, onStart: (() -> Unit)?) {
-    Card(Modifier.fillMaxWidth().clickable(onClick = onToggle), colors = doneColors(item.done)) {
-        Row(Modifier.padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Checkbox(checked = item.done, onCheckedChange = { onToggle() })
-            Text(item.def.emoji, Modifier.padding(end = 8.dp))
+    Card(
+        Modifier.fillMaxWidth().clip(CardDefaults.shape)
+            .toggleable(value = item.done, role = Role.Checkbox, onValueChange = { onToggle() }),
+        colors = doneColors(item.done),
+    ) {
+        Row(
+            Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            TaskBadge(item)
             Column(Modifier.weight(1f)) {
-                Text(
-                    item.def.title,
-                    style = MaterialTheme.typography.bodyLarge,
-                    textDecoration = if (item.done) TextDecoration.LineThrough else null,
-                )
+                Text(item.def.title, style = MaterialTheme.typography.bodyLarge)
                 item.def.detail?.let {
                     Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             if (onStart != null && !item.done) {
-                FilledTonalButton(onClick = onStart) { Text("▶ Start") }
+                FilledTonalButton(onClick = onStart) {
+                    Icon(Icons.Outlined.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Text("Start", Modifier.padding(start = 4.dp))
+                }
             }
             if (onDelete != null) {
                 IconButton(onClick = onDelete) { Icon(Icons.Outlined.Delete, contentDescription = "Delete ${item.def.title}") }
@@ -205,27 +306,33 @@ private fun CheckCard(item: TodayItem, onToggle: () -> Unit, onDelete: (() -> Un
 @Composable
 private fun CounterCard(item: TodayItem, kind: TaskKind.Counter, onChange: (Int) -> Unit) {
     val value = item.progress.value
+    val progress by animateFloatAsState((value.toFloat() / kind.target).coerceAtMost(1f), label = "water")
     Card(Modifier.fillMaxWidth(), colors = doneColors(item.done)) {
-        Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(item.def.emoji, Modifier.padding(end = 8.dp))
+        Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                TaskBadge(item)
                 Column(Modifier.weight(1f)) {
-                    Text(item.def.title + if (item.done) " ✔" else "", style = MaterialTheme.typography.bodyLarge)
+                    Text(item.def.title, style = MaterialTheme.typography.bodyLarge)
                     Text(
                         "${value.liters()} / ${kind.target.liters()} L",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                TextButton(onClick = { onChange(-1) }, enabled = value > 0) { Text("−") }
+                IconButton(onClick = { onChange(-1) }, enabled = value > 0) {
+                    Icon(Icons.Outlined.Remove, contentDescription = "Remove ${kind.step} ${kind.unit}")
+                }
                 FilledTonalIconButton(onClick = { onChange(+1) }) {
                     Icon(Icons.Outlined.Add, contentDescription = "Add ${kind.step} ${kind.unit}")
                 }
             }
             LinearProgressIndicator(
-                progress = { (value.toFloat() / kind.target).coerceAtMost(1f) },
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                progress = { progress },
+                modifier = Modifier.fillMaxWidth().padding(start = 52.dp, top = 8.dp, bottom = 4.dp),
                 color = MaterialTheme.colorScheme.tertiary,
+                strokeCap = StrokeCap.Round,
+                gapSize = 0.dp,
+                drawStopIndicator = {},
             )
         }
     }
@@ -253,20 +360,20 @@ private fun SuggestionBanner(s: Suggestion, onAction: () -> Unit, onDismiss: () 
 
 @Composable
 private fun StepsCard(item: TodayItem, kind: TaskKind.Steps, live: Boolean, onToggle: () -> Unit) {
-    Card(Modifier.fillMaxWidth().clickable(enabled = !live, onClick = onToggle), colors = doneColors(item.done)) {
-        Column(Modifier.padding(horizontal = 8.dp, vertical = 6.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (live) {
-                    Text(item.def.emoji, Modifier.padding(start = 12.dp, end = 8.dp))
-                } else {
-                    Checkbox(checked = item.done, onCheckedChange = { onToggle() })
-                    Text(item.def.emoji, Modifier.padding(end = 8.dp))
-                }
+    val progress by animateFloatAsState((item.progress.value.toFloat() / kind.target).coerceAtMost(1f), label = "steps")
+    Card(
+        Modifier.fillMaxWidth().clip(CardDefaults.shape)
+            .toggleable(value = item.done, enabled = !live, role = Role.Checkbox, onValueChange = { onToggle() }),
+        colors = doneColors(item.done),
+    ) {
+        Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                TaskBadge(item)
                 Column(Modifier.weight(1f)) {
-                    Text(item.def.title + if (item.done) " ✔" else "", style = MaterialTheme.typography.bodyLarge)
+                    Text(item.def.title, style = MaterialTheme.typography.bodyLarge)
                     Text(
                         if (live) "${"%,d".format(item.progress.value)} / ${"%,d".format(kind.target)} · from Health Connect"
-                        else "Tick when done, or connect Health Connect in Habits",
+                        else "Tap when done, or connect Health Connect in Habits",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -274,18 +381,26 @@ private fun StepsCard(item: TodayItem, kind: TaskKind.Steps, live: Boolean, onTo
             }
             if (live) {
                 LinearProgressIndicator(
-                    progress = { (item.progress.value.toFloat() / kind.target).coerceAtMost(1f) },
-                    modifier = Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 6.dp, bottom = 4.dp),
+                    progress = { progress },
+                    modifier = Modifier.fillMaxWidth().padding(start = 52.dp, top = 8.dp, bottom = 4.dp),
+                    strokeCap = StrokeCap.Round,
+                    gapSize = 0.dp,
+                    drawStopIndicator = {},
                 )
             }
         }
     }
 }
 
+/** Done cards take a soft primary tint; the change fades instead of snapping. */
 @Composable
-private fun doneColors(done: Boolean) =
-    if (done) CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
-    else CardDefaults.cardColors()
+private fun doneColors(done: Boolean): CardColors {
+    val color by animateColorAsState(
+        if (done) MaterialTheme.colorScheme.primaryContainer else CardDefaults.cardColors().containerColor,
+        label = "card",
+    )
+    return CardDefaults.cardColors(containerColor = color)
+}
 
 @Composable
 private fun AddTaskDialog(onDismiss: () -> Unit, onAdd: (String, Repeat, Set<DayOfWeek>) -> Unit) {

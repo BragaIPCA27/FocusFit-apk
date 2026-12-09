@@ -1,7 +1,8 @@
 @file:OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 
 package com.focusfit.app.ui.onboarding
-
+import androidx.compose.material.icons.outlined.Schedule
+import com.focusfit.app.ui.common.IconLabel
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -315,7 +316,7 @@ private fun DayChips(selected: Set<DayOfWeek>, onToggle: (DayOfWeek) -> Unit) {
 @Composable
 private fun TimeButton(time: LocalTime?, onPick: (LocalTime) -> Unit) {
     var open by remember { mutableStateOf(false) }
-    OutlinedButton(onClick = { open = true }) { Text(time?.let { "🕒 $it" } ?: "🕒 Set time") }
+    OutlinedButton(onClick = { open = true }) { IconLabel(Icons.Outlined.Schedule, time?.toString() ?: "Set time") }
     if (open) {
         val state = rememberTimePickerState(time?.hour ?: 19, time?.minute ?: 0, is24Hour = true)
         AlertDialog(

@@ -1,5 +1,17 @@
 package com.focusfit.app.ui.session
-
+import androidx.compose.material.icons.outlined.PlayCircle
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.KeyboardDoubleArrowDown
+import androidx.compose.material.icons.outlined.KeyboardDoubleArrowUp
+import com.focusfit.app.ui.common.Bullet
+import com.focusfit.app.ui.common.IconLabel
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
@@ -14,6 +26,7 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.res.stringResource
 import com.focusfit.app.R
+import com.focusfit.app.ui.theme.Outfit
 
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.platform.LocalView
@@ -132,7 +145,7 @@ private fun Overview(s: SessionUiState, onStart: () -> Unit, onVideo: (Exercise)
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("• ${ex.name}", modifier = Modifier.weight(1f))
             Text("${sets}× ${step.amount}", color = MaterialTheme.colorScheme.onSurfaceVariant)
-            TextButton(onClick = { onVideo(ex) }) { Text(if (s.videoFor(ex) != null) "🎬" else "🔎") }
+            IconButton(onClick = { onVideo(ex) }) { Icon(if (s.videoFor(ex) != null) Icons.Outlined.PlayCircle else Icons.Outlined.Search, contentDescription = "How to do ${ex.name}") }
         }
     }
     Spacer(Modifier.height(8.dp))
@@ -147,22 +160,34 @@ private fun Overview(s: SessionUiState, onStart: () -> Unit, onVideo: (Exercise)
 @Composable
 private fun Active(s: SessionUiState, vm: SessionViewModel, onVideo: (Exercise) -> Unit) {
     val step = s.current ?: return
-    Card(
-        Modifier.fillMaxWidth(),
-        colors = if (step.isRest) CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
-        else CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
-    ) {
-        Column(
-            Modifier.fillMaxWidth().padding(20.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+    // Each new exercise slides in from the side it comes from (forward or back).
+    AnimatedContent(
+        targetState = s.index,
+        transitionSpec = {
+            val dir = if (targetState > initialState) 1 else -1
+            (slideInHorizontally { w -> dir * w / 3 } + fadeIn()) togetherWith (slideOutHorizontally { w -> -dir * w / 3 } + fadeOut())
+        },
+        label = "step",
+    ) { idx ->
+        val shown = s.steps.getOrNull(idx) ?: step
+        val remaining = if (idx == s.index) s.remaining else shown.seconds
+        Card(
+            Modifier.fillMaxWidth(),
+            colors = if (shown.isRest) CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
+            else CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
         ) {
-            Text(step.setLabel, style = MaterialTheme.typography.labelLarge)
-            Text(step.title, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
-            if (s.remaining != null) {
-                CountdownRing(remaining = s.remaining, total = step.seconds ?: s.remaining, paused = s.paused, rest = step.isRest)
-            } else {
-                Text(step.amount, fontSize = 40.sp, fontWeight = FontWeight.Bold)
+            Column(
+                Modifier.fillMaxWidth().padding(20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Text(shown.setLabel, style = MaterialTheme.typography.labelLarge)
+                Text(shown.title, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
+                if (remaining != null) {
+                    CountdownRing(remaining = remaining, total = shown.seconds ?: remaining, paused = s.paused, rest = shown.isRest)
+                } else {
+                    Text(shown.amount, fontSize = 40.sp, fontWeight = FontWeight.Bold, fontFamily = Outfit)
+                }
             }
         }
     }
@@ -173,23 +198,23 @@ private fun Active(s: SessionUiState, vm: SessionViewModel, onVideo: (Exercise) 
             OutlinedButton(onClick = vm::togglePause, modifier = Modifier.weight(1f)) { Text(if (s.paused) "Resume" else "Pause") }
             Button(onClick = vm::advance, modifier = Modifier.weight(1f)) { Text("Skip") }
         } else {
-            Button(onClick = vm::advance, modifier = Modifier.weight(2f)) { Text("Done ✔") }
+            Button(onClick = vm::advance, modifier = Modifier.weight(2f)) { IconLabel(Icons.Outlined.Check, "Done") }
         }
     }
 
     step.exercise?.let { ex ->
-        AssistChip(onClick = { onVideo(ex) }, label = { Text("🎬 How to do it (pauses the timer)") })
+        AssistChip(onClick = { onVideo(ex) }, label = { Text("How to do it (pauses the timer)") }, leadingIcon = { Icon(Icons.Outlined.PlayCircle, null, Modifier.size(18.dp)) })
     }
 
     if (s.easier != null || s.harder != null) {
         Column {
-            s.easier?.let { e -> AssistChip(onClick = { vm.swap(e) }, label = { Text("⬇ Easier: ${e.name}") }) }
-            s.harder?.let { h -> AssistChip(onClick = { vm.swap(h) }, label = { Text("⬆ Harder: ${h.name}") }) }
+            s.easier?.let { e -> AssistChip(onClick = { vm.swap(e) }, label = { Text("Easier: ${e.name}") }, leadingIcon = { Icon(Icons.Outlined.KeyboardDoubleArrowDown, null, Modifier.size(18.dp)) }) }
+            s.harder?.let { h -> AssistChip(onClick = { vm.swap(h) }, label = { Text("Harder: ${h.name}") }, leadingIcon = { Icon(Icons.Outlined.KeyboardDoubleArrowUp, null, Modifier.size(18.dp)) }) }
         }
     }
 
     step.exercise?.cues?.takeIf { it.isNotEmpty() }?.let { cues ->
-        InfoCard { cues.forEach { Text("✔ $it") } }
+        InfoCard { cues.forEach { Bullet(Icons.Outlined.Check, it) } }
     }
     s.next?.let { n ->
         Text(
@@ -225,6 +250,7 @@ private fun CountdownRing(remaining: Int, total: Int, paused: Boolean, rest: Boo
             "%d:%02d".format(remaining / 60, remaining % 60),
             fontSize = 56.sp,
             fontWeight = FontWeight.Bold,
+                fontFamily = Outfit,
             color = if (remaining <= 3) color else LocalContentColor.current,
         )
     }

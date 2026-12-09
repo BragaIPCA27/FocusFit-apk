@@ -1,5 +1,28 @@
 package com.focusfit.app.ui.profile
 
+import com.focusfit.app.ui.common.SectionTitle
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.Backup
+import androidx.compose.material.icons.outlined.Calculate
+import androidx.compose.material.icons.outlined.CloudDownload
+import androidx.compose.material.icons.outlined.Face
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.Palette
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.TrackChanges
+import androidx.compose.material3.Card
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
+import com.focusfit.app.R
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -58,28 +81,8 @@ fun ProfileScreen(
     LazyColumn(contentPadding = PaddingValues(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item { ScreenTitle("Profile") }
         item {
-            Button(onClick = onEdit, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-                Text("Edit profile, sports & week")
-            }
-        }
-        item {
-            OutlinedButton(onClick = onNotifications, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-                Text("🔔 Notifications")
-            }
-        }
-        item {
-            OutlinedButton(onClick = onTargets, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-                Text("🎯 Targets & free meals")
-            }
-        }
-        item {
-            OutlinedButton(onClick = { editingAppearance = true }, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-                Text("🎨 Appearance")
-            }
-        }
-        item {
             InfoCard(Modifier.padding(horizontal = 16.dp)) {
-                Text("You", style = MaterialTheme.typography.titleMedium)
+                SectionTitle(Icons.Outlined.Face, "You")
                 Text("${p.sex.name.lowercase().replaceFirstChar { it.uppercase() }}, ${p.age} · ${p.heightCm.toInt()} cm · ${p.weightKg} kg")
                 Text("Goal: ${p.goal.name.lowercase()} → ${p.targetWeightKg} kg (${p.pace.kgPerWeek} kg/week)")
                 Text(
@@ -94,7 +97,7 @@ fun ProfileScreen(
         }
         item {
             InfoCard(Modifier.padding(horizontal = 16.dp)) {
-                Text("Your numbers", style = MaterialTheme.typography.titleMedium)
+                SectionTitle(Icons.Outlined.Calculate, "Your numbers")
                 Text("BMI ${t.bmi} (healthy weight ${t.healthyWeightMinKg.toInt()}–${t.healthyWeightMaxKg.toInt()} kg)")
                 Text("BMR ~${t.bmr} kcal · daily burn ~${t.tdee} kcal")
                 Text("Eat ~${t.kcalAverage} kcal/day on average")
@@ -102,9 +105,20 @@ fun ProfileScreen(
             }
         }
         item {
+            Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                SettingsRow(Icons.Outlined.Person, "Profile, sports & week", "Age, weight, goal and training days", onEdit)
+                HorizontalDivider(Modifier.padding(start = 56.dp))
+                SettingsRow(Icons.Outlined.Notifications, "Notifications", "Reminders, quiet hours, suggestions", onNotifications)
+                HorizontalDivider(Modifier.padding(start = 56.dp))
+                SettingsRow(Icons.Outlined.TrackChanges, "Targets & free meals", "Calories, protein, water, steps, reading", onTargets)
+                HorizontalDivider(Modifier.padding(start = 56.dp))
+                SettingsRow(Icons.Outlined.Palette, stringResource(R.string.appearance), "Light, dark, colours") { editingAppearance = true }
+            }
+        }
+        item {
             val c = contentState
             InfoCard(Modifier.padding(horizontal = 16.dp)) {
-                Text("🌐 Exercises, videos & meals", style = MaterialTheme.typography.titleMedium)
+                SectionTitle(Icons.Outlined.CloudDownload, "Exercises, videos & meals")
                 Text(if (c.downloaded) "Content v${c.version} (downloaded)" else "Built-in content v${c.version}")
                 Text(
                     listOfNotNull(c.status, c.lastCheck?.let { "checked $it" }).joinToString(" · ")
@@ -123,7 +137,7 @@ fun ProfileScreen(
         }
         item {
             InfoCard(Modifier.padding(horizontal = 16.dp)) {
-                Text("💾 Backup & restore", style = MaterialTheme.typography.titleMedium)
+                SectionTitle(Icons.Outlined.Backup, "Backup & restore")
                 Text(
                     "Everything stays on this phone. Save a backup file (e.g. to Drive or Downloads) before changing phones.",
                     style = MaterialTheme.typography.bodySmall,
@@ -188,4 +202,17 @@ fun ProfileScreen(
             dismissButton = { TextButton(onClick = { confirmRestore = false }) { Text("Cancel") } },
         )
     }
+}
+
+/** One row of the settings list: icon, title, short description and a chevron. */
+@Composable
+private fun SettingsRow(icon: ImageVector, title: String, detail: String, onClick: () -> Unit) {
+    ListItem(
+        headlineContent = { Text(title) },
+        supportingContent = { Text(detail) },
+        leadingContent = { Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+        trailingContent = { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null) },
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        modifier = Modifier.clickable(onClick = onClick),
+    )
 }

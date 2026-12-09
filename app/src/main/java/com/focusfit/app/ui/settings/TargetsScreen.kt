@@ -1,5 +1,6 @@
 package com.focusfit.app.ui.settings
-
+import androidx.compose.material.icons.outlined.LocalActivity
+import com.focusfit.app.ui.common.SectionTitle
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -72,7 +73,7 @@ fun TargetsScreen(onClose: () -> Unit, vm: TargetsViewModel = hiltViewModel()) {
         }
         item {
             InfoCard(Modifier.padding(horizontal = 16.dp)) {
-                Text("🎟️ Free meals per week", style = MaterialTheme.typography.titleSmall)
+                SectionTitle(Icons.Outlined.LocalActivity, "Free meals per week", style = MaterialTheme.typography.titleSmall)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     TextButton(onClick = { vm.setFreeMeals(s.freeMealsPerWeek - 1) }) { Text("−") }
                     Text("${s.freeMealsPerWeek}", style = MaterialTheme.typography.titleLarge)

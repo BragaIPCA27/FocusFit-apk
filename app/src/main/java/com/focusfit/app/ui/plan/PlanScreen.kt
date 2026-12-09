@@ -1,5 +1,13 @@
 package com.focusfit.app.ui.plan
-
+import androidx.compose.material.icons.outlined.VideoLibrary
+import androidx.compose.material.icons.outlined.PlayArrow
+import androidx.compose.material.icons.outlined.Shuffle
+import androidx.compose.material.icons.outlined.ThumbDown
+import androidx.compose.material.icons.outlined.LocalActivity
+import androidx.compose.material.icons.outlined.Restaurant
+import androidx.compose.material.icons.outlined.FitnessCenter
+import com.focusfit.app.ui.common.SectionTitle
+import com.focusfit.app.ui.common.IconLabel
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -142,7 +150,7 @@ private fun TrainingTab(state: PlanUiState, vm: PlanViewModel, onStartRoutine: (
         item {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
                 Text("Home routines", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                TextButton(onClick = onExercises) { Text("📚 Exercises & videos") }
+                TextButton(onClick = onExercises) { IconLabel(Icons.Outlined.VideoLibrary, "Exercises & videos") }
             }
         }
         items(ROUTINES, key = { it.first }) { (id, name, desc) ->
@@ -162,7 +170,7 @@ private fun TrainingTab(state: PlanUiState, vm: PlanViewModel, onStartRoutine: (
                             color = MaterialTheme.colorScheme.primary,
                         )
                     }
-                    FilledTonalButton(onClick = { onStartRoutine(id) }) { Text("▶ Start") }
+                    FilledTonalButton(onClick = { onStartRoutine(id) }) { IconLabel(Icons.Outlined.PlayArrow, "Start") }
                 }
             }
         }
@@ -214,7 +222,7 @@ private fun SessionRow(s: PlannedSession, onStart: (() -> Unit)?, onSkip: (() ->
     val dur = if (s.durationMin > 0) " · ${s.durationMin}′" else ""
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text("${s.emoji} ${s.title}$time$dur", modifier = Modifier.weight(1f))
-        if (onStart != null) TextButton(onClick = onStart) { Text("▶") }
+        if (onStart != null) IconButton(onClick = onStart) { Icon(Icons.Outlined.PlayArrow, contentDescription = "Start ${s.title}") }
         if (onSkip != null || onMove != null) {
             Box {
                 IconButton(onClick = { menu = true }) { Icon(Icons.Outlined.MoreVert, contentDescription = "Options for ${s.title}") }
@@ -267,8 +275,8 @@ private fun NutritionTab(state: PlanUiState, vm: PlanViewModel) {
                     Text(meal.name, style = MaterialTheme.typography.bodyLarge)
                     Text("~${meal.proteinG} g protein", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Row {
-                        if (slot.options > 1) TextButton(onClick = { vm.shuffle(slot.type) }) { Text("🔀 Another idea") }
-                        TextButton(onClick = { vm.hide(meal) }) { Text("👎 Not for me") }
+                        if (slot.options > 1) TextButton(onClick = { vm.shuffle(slot.type) }) { IconLabel(Icons.Outlined.Shuffle, "Another idea") }
+                        TextButton(onClick = { vm.hide(meal) }) { IconLabel(Icons.Outlined.ThumbDown, "Not for me") }
                     }
                 }
             }
@@ -280,7 +288,7 @@ private fun NutritionTab(state: PlanUiState, vm: PlanViewModel) {
         }
         item {
             InfoCard {
-                Text("🎟️ Free meals this week", style = MaterialTheme.typography.titleMedium)
+                SectionTitle(Icons.Outlined.LocalActivity, "Free meals this week")
                 Text("${state.freeMealsLeft} of ${state.freeMealsPerWeek} left. Enjoy them, no guilt (80/20 rule).")
                 if (state.freeMealsUsed.isNotEmpty()) {
                     Text(
@@ -297,13 +305,13 @@ private fun NutritionTab(state: PlanUiState, vm: PlanViewModel) {
         }
         item {
             InfoCard {
-                Text("🍽️ Plate method", style = MaterialTheme.typography.titleMedium)
+                SectionTitle(Icons.Outlined.Restaurant, "Plate method")
                 Text("½ vegetables · ¼ protein (a palm) · ¼ carbs (a fist) · a thumb of fat")
             }
         }
         item {
             InfoCard {
-                Text("💪 Around training", style = MaterialTheme.typography.titleMedium)
+                SectionTitle(Icons.Outlined.FitnessCenter, "Around training")
                 Text("Carb + protein snack 2–3 h before. ~40 g protein at the meal after.")
             }
         }
@@ -311,8 +319,8 @@ private fun NutritionTab(state: PlanUiState, vm: PlanViewModel) {
 }
 
 private val ROUTINES = listOf(
-    Triple(WeekPlanner.CORE_A, "🎯 Core A · stability", "Dead bug, plank, side plank, bird dog, bridge · ~15 min"),
-    Triple(WeekPlanner.CORE_B, "🎯 Core B · power & rotation", "Combat-focused circuit · ~15 min"),
-    Triple(WeekPlanner.MOBILITY, "🧘 Mobility", "Hips, spine, thoracic · ~10 min"),
-    Triple("quick_core", "⚡ Quick Core", "When you're short on time · 5 min"),
+    Triple(WeekPlanner.CORE_A, "Core A · stability", "Dead bug, plank, side plank, bird dog, bridge · ~15 min"),
+    Triple(WeekPlanner.CORE_B, "Core B · power & rotation", "Combat-focused circuit · ~15 min"),
+    Triple(WeekPlanner.MOBILITY, "Mobility", "Hips, spine, thoracic · ~10 min"),
+    Triple("quick_core", "Quick Core", "When you're short on time · 5 min"),
 )

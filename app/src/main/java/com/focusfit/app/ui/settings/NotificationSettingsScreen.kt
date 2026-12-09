@@ -1,5 +1,6 @@
 package com.focusfit.app.ui.settings
-
+import androidx.compose.material.icons.outlined.NotificationsOff
+import com.focusfit.app.ui.common.SectionTitle
 import com.focusfit.app.ui.common.rememberAllowNotifications
 
 import android.content.Intent
@@ -58,7 +59,7 @@ fun NotificationSettingsScreen(onClose: () -> Unit, vm: NotificationSettingsView
 
         if (!s.canPost) item {
             Section {
-                Text("🔕 Notifications are off for FocusFit", style = MaterialTheme.typography.titleSmall)
+                SectionTitle(Icons.Outlined.NotificationsOff, "Notifications are off for FocusFit", style = MaterialTheme.typography.titleSmall)
                 Text("Turn them on so reminders can reach you.")
                 Button(onClick = allowNotifications) { Text("Turn on") }
             }

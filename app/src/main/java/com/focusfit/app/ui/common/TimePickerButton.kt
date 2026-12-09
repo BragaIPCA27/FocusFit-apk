@@ -1,7 +1,8 @@
 @file:OptIn(ExperimentalMaterial3Api::class)
 
 package com.focusfit.app.ui.common
-
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.OutlinedButton
@@ -20,7 +21,7 @@ import java.time.LocalTime
 @Composable
 fun TimePickerButton(time: LocalTime, onPick: (LocalTime) -> Unit) {
     var open by remember { mutableStateOf(false) }
-    OutlinedButton(onClick = { open = true }) { Text("🕒 $time") }
+    OutlinedButton(onClick = { open = true }) { IconLabel(Icons.Outlined.Schedule, time.toString()) }
     if (open) {
         val state = rememberTimePickerState(time.hour, time.minute, is24Hour = true)
         AlertDialog(

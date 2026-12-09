@@ -1,5 +1,22 @@
 package com.focusfit.app.ui.progress
 
+import com.focusfit.app.ui.common.SectionTitle
+import com.focusfit.app.ui.common.Bullet
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.outlined.Assessment
+import androidx.compose.material.icons.outlined.EmojiEvents
+import androidx.compose.material.icons.outlined.EventAvailable
+import androidx.compose.material.icons.outlined.MonitorWeight
+import androidx.compose.material.icons.outlined.TrackChanges
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
+import kotlin.math.ceil
+import kotlin.math.floor
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -99,7 +116,7 @@ fun ProgressScreen(vm: ProgressViewModel = hiltViewModel()) {
 @Composable
 private fun WeightCard(s: ProgressUiState, onLog: () -> Unit) {
     InfoCard(Modifier.padding(horizontal = 16.dp)) {
-        Text("⚖️ Weight", style = MaterialTheme.typography.titleLarge)
+        SectionTitle(Icons.Outlined.MonitorWeight, "Weight", style = MaterialTheme.typography.titleLarge)
         val latest = s.latest
         if (latest == null) {
             Text("Log your first weigh-in. Once a week (Monday, before breakfast) is enough. The trend matters, not single days.")
@@ -127,32 +144,73 @@ private fun WeightChart(s: ProgressUiState) {
     val primary = MaterialTheme.colorScheme.primary
     val dots = MaterialTheme.colorScheme.onSurfaceVariant
     val target = MaterialTheme.colorScheme.tertiary
+    val grid = MaterialTheme.colorScheme.outlineVariant
     val weights = s.weights.takeLast(26)
     val trend = s.trend.filter { p -> !p.first.isBefore(weights.first().date) }
     val first = weights.first().date
     val days = ChronoUnit.DAYS.between(first, weights.last().date).coerceAtLeast(1).toFloat()
     val values = weights.map { it.kg } + trend.map { it.second } + s.profile.targetWeightKg
-    val min = values.min() - 0.5
-    val max = values.max() + 0.5
+    val min = floor(values.min() - 0.5)
+    val max = ceil(values.max() + 0.5)
+    // Tapping the chart picks the nearest weigh-in; its date and weight show above the chart.
+    var selected by remember(weights) { mutableStateOf<WeightEntry?>(null) }
+    val labelStyle = MaterialTheme.typography.labelSmall
+    val labelColor = MaterialTheme.colorScheme.onSurfaceVariant
 
     InfoCard(Modifier.padding(horizontal = 16.dp)) {
-        Canvas(Modifier.fillMaxWidth().height(160.dp)) {
-            fun x(d: LocalDate) = ChronoUnit.DAYS.between(first, d) / days * size.width
-            fun y(kg: Double) = ((max - kg) / (max - min) * size.height).toFloat()
-            // Goal line (dashed)
-            drawLine(target, Offset(0f, y(s.profile.targetWeightKg)), Offset(size.width, y(s.profile.targetWeightKg)),
-                strokeWidth = 2f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 10f)))
-            // Weigh-ins
-            weights.forEach { drawCircle(dots, radius = 4f, center = Offset(x(it.date), y(it.kg))) }
-            // Trend
-            val path = Path()
-            trend.forEachIndexed { i, (d, kg) -> if (i == 0) path.moveTo(x(d), y(kg)) else path.lineTo(x(d), y(kg)) }
-            drawPath(path, primary, style = Stroke(width = 5f))
+        Text(
+            selected?.let { "${it.date.shortLabel()} · ${"%.1f".format(it.kg)} kg" } ?: "Tap a dot to see the weigh-in",
+            style = MaterialTheme.typography.labelLarge,
+            color = if (selected != null) MaterialTheme.colorScheme.onSurface else labelColor,
+        )
+        Row(Modifier.fillMaxWidth().height(170.dp).padding(top = 8.dp)) {
+            // Y axis: top, goal and bottom values.
+            Box(Modifier.width(40.dp).fillMaxHeight()) {
+                Text("%.0f".format(max), style = labelStyle, color = labelColor, modifier = Modifier.align(Alignment.TopStart))
+                Text("%.0f".format(min), style = labelStyle, color = labelColor, modifier = Modifier.align(Alignment.BottomStart))
+            }
+            Canvas(
+                Modifier.weight(1f).fillMaxHeight().pointerInput(weights) {
+                    detectTapGestures { tap ->
+                        selected = weights.minByOrNull { abs(ChronoUnit.DAYS.between(first, it.date) / days * size.width - tap.x) }
+                    }
+                },
+            ) {
+                fun x(d: LocalDate) = ChronoUnit.DAYS.between(first, d) / days * size.width
+                fun y(kg: Double) = ((max - kg) / (max - min) * size.height).toFloat()
+                val thin = 1.dp.toPx()
+                drawLine(grid, Offset(0f, 0f), Offset(size.width, 0f), strokeWidth = thin)
+                drawLine(grid, Offset(0f, size.height), Offset(size.width, size.height), strokeWidth = thin)
+                // Goal line (dashed)
+                val goalY = y(s.profile.targetWeightKg)
+                drawLine(
+                    target, Offset(0f, goalY), Offset(size.width, goalY),
+                    strokeWidth = 1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 5.dp.toPx())),
+                )
+                // Trend
+                val path = Path()
+                trend.forEachIndexed { i, (d, kg) -> if (i == 0) path.moveTo(x(d), y(kg)) else path.lineTo(x(d), y(kg)) }
+                drawPath(path, primary, style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+                // Weigh-ins
+                weights.forEach { drawCircle(dots, radius = 3.dp.toPx(), center = Offset(x(it.date), y(it.kg))) }
+                selected?.let { w ->
+                    val c = Offset(x(w.date), y(w.kg))
+                    drawLine(grid, Offset(c.x, 0f), Offset(c.x, size.height), strokeWidth = thin)
+                    drawCircle(primary, radius = 6.dp.toPx(), center = c)
+                    drawCircle(Color.White, radius = 2.5.dp.toPx(), center = c)
+                }
+            }
+        }
+        // X axis: first and last date.
+        Row(Modifier.fillMaxWidth().padding(start = 40.dp)) {
+            Text(first.shortLabel(), style = labelStyle, color = labelColor, modifier = Modifier.weight(1f))
+            Text(weights.last().date.shortLabel(), style = labelStyle, color = labelColor)
         }
         Text(
-            "Dots: weigh-ins · Line: 7-day trend · Dashed: goal",
+            "Dots: weigh-ins · Line: 7-day trend · Dashed: goal ${s.profile.targetWeightKg} kg",
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 4.dp),
         )
     }
 }
@@ -164,8 +222,8 @@ private fun HabitsCard(s: ProgressUiState) {
     val today = LocalDate.now()
     val start = today.with(DayOfWeek.MONDAY).minusWeeks(ProgressUiState.HEATMAP_WEEKS - 1L)
     InfoCard(Modifier.padding(horizontal = 16.dp)) {
-        Text("✅ Consistency", style = MaterialTheme.typography.titleLarge)
-        Text("🔥 ${s.currentStreak}-day streak · best ${s.bestStreak}")
+        SectionTitle(Icons.Outlined.EventAvailable, "Consistency", style = MaterialTheme.typography.titleLarge)
+        Text("${s.currentStreak}-day streak · best ${s.bestStreak}")
         Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 DayOfWeek.entries.forEach { d ->
@@ -203,7 +261,7 @@ private fun HabitsCard(s: ProgressUiState) {
 @Composable
 private fun ReviewCard(r: WeeklyReview, thisWeek: Boolean) {
     InfoCard(Modifier.padding(horizontal = 16.dp)) {
-        Text("📋 ${if (thisWeek) "This week" else "Last week"} in review", style = MaterialTheme.typography.titleLarge)
+        SectionTitle(Icons.Outlined.Assessment, "${if (thisWeek) "This week" else "Last week"} in review", style = MaterialTheme.typography.titleLarge)
         Text("To-dos ${(r.completion * 100).toInt()}% · Sessions ${r.sessionsDone}/${r.sessionsPlanned}")
         Text(
             listOfNotNull(
@@ -215,11 +273,11 @@ private fun ReviewCard(r: WeeklyReview, thisWeek: Boolean) {
         )
         if (r.wins.isNotEmpty()) {
             Text("Wins", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 6.dp))
-            r.wins.forEach { Text("🏆 $it") }
+            r.wins.forEach { Bullet(Icons.Outlined.EmojiEvents, it) }
         }
         if (r.focus.isNotEmpty()) {
             Text("Focus next week", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 6.dp))
-            r.focus.forEach { Text("🎯 $it") }
+            r.focus.forEach { Bullet(Icons.Outlined.TrackChanges, it) }
         }
         Text("Next week's step goal: ${"%,d".format(r.nextStepGoal)}", modifier = Modifier.padding(top = 6.dp))
     }
@@ -264,3 +322,4 @@ private fun DecimalField(label: String, value: String, onChange: (String) -> Uni
 }
 
 private fun signed(v: Double) = (if (v > 0) "+" else if (v < 0) "−" else "") + "%.1f".format(abs(v))
+

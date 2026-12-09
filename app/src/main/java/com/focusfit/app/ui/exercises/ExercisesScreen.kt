@@ -1,5 +1,9 @@
 package com.focusfit.app.ui.exercises
-
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.PlayCircle
+import androidx.compose.material.icons.outlined.Search
+import com.focusfit.app.ui.common.Bullet
+import com.focusfit.app.ui.common.IconLabel
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -44,7 +48,7 @@ fun ExercisesScreen(onClose: () -> Unit, vm: ExercisesViewModel = hiltViewModel(
                 Text("Exercise library", style = MaterialTheme.typography.titleLarge)
             }
         }
-        listOf("🎯 Core" to s.core, "🧘 Mobility" to s.mobility).forEach { (title, list) ->
+        listOf("Core" to s.core, "Mobility" to s.mobility).forEach { (title, list) ->
             item(key = title) {
                 Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 16.dp, top = 8.dp))
             }
@@ -62,10 +66,10 @@ fun ExercisesScreen(onClose: () -> Unit, vm: ExercisesViewModel = hiltViewModel(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    e.cues.forEach { Text("✔ $it", style = MaterialTheme.typography.bodySmall) }
+                    e.cues.forEach { Bullet(Icons.Outlined.Check, it, style = MaterialTheme.typography.bodySmall) }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        FilledTonalButton(onClick = { watching = item }) { Text(if (item.videoId != null) "🎬 Watch" else "🔎 Find video") }
-                        TextButton(onClick = { editing = item }) { Text(if (item.isPersonalVideo) "My video ✎" else "Use my video") }
+                        FilledTonalButton(onClick = { watching = item }) { if (item.videoId != null) IconLabel(Icons.Outlined.PlayCircle, "Watch") else IconLabel(Icons.Outlined.Search, "Find video") }
+                        TextButton(onClick = { editing = item }) { Text(if (item.isPersonalVideo) "My video" else "Use my video") }
                     }
                 }
             }

@@ -21,9 +21,9 @@ class BackupViewModel @Inject constructor(private val backups: BackupRepository)
 
     val suggestedFileName: String get() = "focusfit-backup-${LocalDate.now()}.json"
 
-    fun export(uri: Uri) = run("Backup saved ✔", "Couldn't save the backup") { backups.export(uri) }
+    fun export(uri: Uri) = run("Backup saved", "Couldn't save the backup") { backups.export(uri) }
 
-    fun import(uri: Uri) = run("Data restored ✔", "Couldn't restore that file") { backups.import(uri) }
+    fun import(uri: Uri) = run("Data restored", "Couldn't restore that file") { backups.import(uri) }
 
     fun clearMessage() { _message.value = null }
 

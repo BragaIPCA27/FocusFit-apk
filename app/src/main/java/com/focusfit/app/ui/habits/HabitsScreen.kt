@@ -1,7 +1,11 @@
 @file:OptIn(ExperimentalLayoutApi::class)
 
 package com.focusfit.app.ui.habits
-
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
+import androidx.compose.material.icons.automirrored.outlined.DirectionsWalk
+import androidx.compose.material.icons.outlined.PlayArrow
+import com.focusfit.app.ui.common.SectionTitle
+import com.focusfit.app.ui.common.IconLabel
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
@@ -81,7 +85,7 @@ fun HabitsScreen(vm: HabitsViewModel = hiltViewModel()) {
         item { ScreenTitle("Habits") }
         item { StepsSection(s, vm) }
         item {
-            Text("📖 Reading", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(start = 16.dp, top = 8.dp))
+            SectionTitle(Icons.AutoMirrored.Outlined.MenuBook, "Reading", Modifier.padding(start = 16.dp, top = 8.dp), style = MaterialTheme.typography.titleLarge)
         }
         item { ReadingStatsCard(s) }
         item {
@@ -122,7 +126,7 @@ private fun StepsSection(s: HabitsUiState, vm: HabitsViewModel) {
         vm.refresh()
     }
     InfoCard(Modifier.padding(horizontal = 16.dp)) {
-        Text("👟 Steps", style = MaterialTheme.typography.titleLarge)
+        SectionTitle(Icons.AutoMirrored.Outlined.DirectionsWalk, "Steps", style = MaterialTheme.typography.titleLarge)
         when {
             s.steps.status != HealthConnectStatus.AVAILABLE -> {
                 Text(
@@ -195,7 +199,7 @@ private fun WeekBars(week: List<Pair<java.time.LocalDate, Int>>, goal: Int) {
 private fun ReadingStatsCard(s: HabitsUiState) {
     val st = s.stats
     InfoCard(Modifier.padding(horizontal = 16.dp)) {
-        Text("Today: ${st.todayMinutes} / ${s.readingTargetMin} min" + if (st.todayMinutes >= s.readingTargetMin) " ✔" else "")
+        Text("Today: ${st.todayMinutes} / ${s.readingTargetMin} min" + if (st.todayMinutes >= s.readingTargetMin) " · done" else "")
         LinearProgressIndicator(
             progress = { (st.todayMinutes.toFloat() / s.readingTargetMin).coerceAtMost(1f) },
             modifier = Modifier.fillMaxWidth(),
@@ -205,7 +209,7 @@ private fun ReadingStatsCard(s: HabitsUiState) {
             Stat("${st.weekMinutes} min", "this week")
             Stat("${st.monthPages}", "pages this month")
             Stat("${st.booksThisYear}", "books this year")
-            Stat("🔥 ${st.streak}", "day streak")
+            Stat("${st.streak}", "day streak")
         }
     }
 }
@@ -231,11 +235,11 @@ private fun ReadingTimerCard(startedAt: Long?, onStart: () -> Unit, onStop: () -
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (startedAt != null) {
                 val sec = ((now - startedAt) / 1000).coerceAtLeast(0)
-                Text("⏱ %d:%02d".format(sec / 60, sec % 60), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
+                Text("%d:%02d".format(sec / 60, sec % 60), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
                 Button(onClick = onStop) { Text("Stop & log") }
             } else {
                 Text("Reading now?", modifier = Modifier.weight(1f))
-                Button(onClick = onStart) { Text("▶ Timer") }
+                Button(onClick = onStart) { IconLabel(Icons.Outlined.PlayArrow, "Timer") }
                 OutlinedButton(onClick = onLog) { Text("Log") }
             }
         }
@@ -247,7 +251,7 @@ private fun BookCard(b: Book, onFinish: () -> Unit, onDelete: () -> Unit) {
     InfoCard(Modifier.padding(horizontal = 16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text((if (b.isFinished) "✅ " else "📘 ") + b.title, style = MaterialTheme.typography.titleSmall)
+                Text(b.title, style = MaterialTheme.typography.titleSmall)
                 Text(
                     if (b.isFinished) "Finished ${b.finishedOn?.shortLabel()}" else "Page ${b.currentPage} of ${b.totalPages} · ${(b.progress * 100).toInt()}%",
                     style = MaterialTheme.typography.bodySmall,

@@ -1,5 +1,6 @@
 package com.focusfit.app.ui.common
-
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Check
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
@@ -77,7 +78,7 @@ fun ExerciseVideoDialog(exercise: Exercise, videoId: String?, onDismiss: () -> U
                 } else {
                     Text("No video for this exercise yet.")
                 }
-                exercise.cues.forEach { Text("✔ $it") }
+                exercise.cues.forEach { Bullet(Icons.Outlined.Check, it) }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (videoId != null) {
                         TextButton(onClick = { open(YouTube.watchUrl(videoId, exercise.videoStartSec)) }) { Text("Open in YouTube") }

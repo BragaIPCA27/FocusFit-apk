@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -39,4 +40,83 @@ fun ComingSoon(title: String, milestone: String, description: String) {
             Text(description, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
+}
+
+/**
+ * A round, tinted badge holding an icon, or an emoji when there is no icon (sports and to-dos the user named),
+ * so built-in and personal items look like one set.
+ */
+@Composable
+fun IconBadge(
+    icon: androidx.compose.ui.graphics.vector.ImageVector?,
+    emoji: String?,
+    modifier: Modifier = Modifier,
+    container: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.secondaryContainer,
+    content: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSecondaryContainer,
+) {
+    androidx.compose.material3.Surface(
+        modifier = modifier.size(40.dp),
+        shape = androidx.compose.foundation.shape.CircleShape,
+        color = container,
+        contentColor = content,
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            when {
+                icon != null -> androidx.compose.material3.Icon(icon, contentDescription = null, modifier = Modifier.size(22.dp))
+                emoji != null -> Text(emoji, style = MaterialTheme.typography.titleMedium)
+            }
+        }
+    }
+}
+
+/** A small rounded label with an icon, e.g. "🔥 5-day streak" in the Today header. */
+@Composable
+fun StatPill(icon: androidx.compose.ui.graphics.vector.ImageVector, text: String, modifier: Modifier = Modifier) {
+    androidx.compose.material3.Surface(
+        modifier = modifier,
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(50),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    ) {
+        androidx.compose.foundation.layout.Row(
+            Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            androidx.compose.material3.Icon(icon, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
+            Text(text, style = MaterialTheme.typography.labelLarge)
+        }
+    }
+}
+
+/** A card or section heading with a small leading icon in the primary colour. */
+@Composable
+fun SectionTitle(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    text: String,
+    modifier: Modifier = Modifier,
+    style: androidx.compose.ui.text.TextStyle = MaterialTheme.typography.titleMedium,
+) {
+    androidx.compose.foundation.layout.Row(modifier.padding(bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        androidx.compose.material3.Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+        Text(text, style = style, modifier = Modifier.padding(start = 8.dp))
+    }
+}
+
+/** A line of text with a small leading icon, for lists such as exercise cues or weekly wins. */
+@Composable
+fun Bullet(icon: androidx.compose.ui.graphics.vector.ImageVector, text: String, style: androidx.compose.ui.text.TextStyle = MaterialTheme.typography.bodyMedium) {
+    androidx.compose.foundation.layout.Row(Modifier.padding(vertical = 2.dp), verticalAlignment = Alignment.Top) {
+        androidx.compose.material3.Icon(
+            icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(top = 2.dp).size(16.dp),
+        )
+        Text(text, style = style, modifier = Modifier.padding(start = 8.dp))
+    }
+}
+
+/** Icon + text for the inside of a button. */
+@Composable
+fun IconLabel(icon: androidx.compose.ui.graphics.vector.ImageVector, text: String) {
+    androidx.compose.material3.Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
+    Text(text, Modifier.padding(start = 6.dp))
 }
